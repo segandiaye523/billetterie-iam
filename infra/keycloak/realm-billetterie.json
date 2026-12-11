@@ -1,0 +1,244 @@
+{
+  "realm": "billetterie",
+  "displayName": "Billetterie Sénégal",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+
+  "passwordPolicy": "length(8) and digits(1) and upperCase(1) and lowerCase(1) and specialChars(1) and notUsername",
+
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+
+  "roles": {
+    "realm": [
+      { "name": "CLIENT",       "description": "Achète des billets" },
+      { "name": "ORGANISATEUR", "description": "Gère ses événements (MFA obligatoire)" },
+      { "name": "CONTROLEUR",   "description": "Scanne les billets à l'entrée" },
+      { "name": "ADMIN",        "description": "Administre la plateforme (MFA obligatoire)" },
+      {
+        "name": "default-roles-billetterie",
+        "description": "Rôles attribués à toute inscription",
+        "composite": true,
+        "composites": { "realm": ["CLIENT", "offline_access"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-billetterie" },
+
+  "clients": [
+    {
+      "clientId": "billetterie-frontend",
+      "name": "Application Angular",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "rootUrl": "https://localhost",
+      "baseUrl": "/",
+      "redirectUris": ["https://localhost/*"],
+      "webOrigins": ["https://localhost"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://localhost/*"
+      },
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "basic", "email"],
+      "optionalClientScopes": ["offline_access"]
+    },
+    {
+      "clientId": "billetterie-tests",
+      "name": "Tests de charge (k6) — DÉMO UNIQUEMENT, à supprimer en production",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "defaultClientScopes": ["acr", "profile", "roles", "basic", "email"]
+    }
+  ],
+
+  "users": [
+    {
+      "id": "0a000000-0000-4000-8000-000000000001",
+      "username": "client1",
+      "email": "client1@billetterie.sn",
+      "firstName": "Awa",
+      "lastName": "Diop",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000002",
+      "username": "orga1",
+      "email": "orga1@billetterie.sn",
+      "firstName": "Moussa",
+      "lastName": "Ndiaye",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Orga@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie", "ORGANISATEUR"],
+      "requiredActions": ["CONFIGURE_TOTP"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000003",
+      "username": "controleur1",
+      "email": "controleur1@billetterie.sn",
+      "firstName": "Fatou",
+      "lastName": "Sow",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Ctrl@2026", "temporary": false }],
+      "realmRoles": ["CONTROLEUR"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000004",
+      "username": "admin1",
+      "email": "admin1@billetterie.sn",
+      "firstName": "Ibrahima",
+      "lastName": "Fall",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Admin@2026", "temporary": false }],
+      "realmRoles": ["ADMIN"],
+      "clientRoles": {
+        "realm-management": ["view-users", "manage-users", "view-events", "query-users"]
+      },
+      "requiredActions": ["CONFIGURE_TOTP"]
+    }
+  ,
+    {
+      "id": "0a000000-0000-4000-8000-000000000102",
+      "username": "client2",
+      "email": "client2@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 2",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000103",
+      "username": "client3",
+      "email": "client3@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 3",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000104",
+      "username": "client4",
+      "email": "client4@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 4",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000105",
+      "username": "client5",
+      "email": "client5@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 5",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000106",
+      "username": "client6",
+      "email": "client6@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 6",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000107",
+      "username": "client7",
+      "email": "client7@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 7",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000108",
+      "username": "client8",
+      "email": "client8@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 8",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000109",
+      "username": "client9",
+      "email": "client9@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 9",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    },
+    {
+      "id": "0a000000-0000-4000-8000-000000000110",
+      "username": "client10",
+      "email": "client10@billetterie.sn",
+      "firstName": "Client",
+      "lastName": "Test 10",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Client@2026", "temporary": false }],
+      "realmRoles": ["default-roles-billetterie"]
+    }
+  ]
+}

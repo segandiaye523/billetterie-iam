@@ -1,0 +1,176 @@
+# =============================================================================
+#  Billetterie sécurisée avec IAM — stack complète
+#  Lancement : docker compose up --build
+#  Seul Nginx expose des ports sur l'hôte (80 -> redirection, 443 HTTPS).
+# =============================================================================
+
+name: billetterie-iam
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL : une instance, deux bases (billetterie + keycloak)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secret}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      # Exécuté uniquement au premier démarrage (volume vide)
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # Redis : verrous distribués, idempotence, cache
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-redis_secret}", "--appendonly", "yes"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-redis_secret}   # évite le mot de passe en clair dans le healthcheck
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # Keycloak : IAM (OIDC, SSO, RBAC, MFA). Servi sous /auth derrière Nginx.
+  # ---------------------------------------------------------------------------
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]   # import du realm au 1er démarrage
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-postgres}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secret}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin_secret}
+      KC_HTTP_RELATIVE_PATH: /auth
+      # URL publique fixe => "iss" des tokens = https://localhost/auth/realms/billetterie
+      KC_HOSTNAME: ${PUBLIC_URL:-https://localhost}/auth
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"   # l'API peut joindre Keycloak en interne
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"                   # TLS terminé par Nginx
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./infra/keycloak/realm-billetterie.json:/opt/keycloak/data/import/realm-billetterie.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Endpoint santé sur le port de management (9000) ; pas de curl dans l'image
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # Mailpit : serveur SMTP local + interface web (/mail/) pour visualiser
+  # les billets envoyés par e-mail de façon asynchrone (J3 - F13)
+  # ---------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: /mail
+      MP_MAX_MESSAGES: 500
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # API Spring Boot (Resource Server)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres:5432/billetterie?reWriteBatchedInserts=true
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secret}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_secret}
+      RESERVATION_HOLD_DURATION: ${RESERVATION_HOLD_DURATION:-PT10M}
+      # "iss" attendu (URL publique) et JWKS récupéré via le réseau interne
+      JWT_ISSUER_URI: ${PUBLIC_URL:-https://localhost}/auth/realms/billetterie
+      JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/billetterie/protocol/openid-connect/certs
+      # Secrets métier (utilisés à partir de J3/J5)
+      WEBHOOK_HMAC_SECRET: ${WEBHOOK_HMAC_SECRET:-change_me_hmac_secret_at_least_32_chars}
+      PII_AES_KEY_BASE64: ${PII_AES_KEY_BASE64:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+      KEYCLOAK_ADMIN_USER: ${KC_ADMIN_USER:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin_secret}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    volumes:
+      - qr_keys:/app/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks: [backend]
+
+  # ---------------------------------------------------------------------------
+  # Nginx : point d'entrée unique (TLS, SPA Angular, reverse proxy, rate limit)
+  # L'image compile Angular (multi-stage) et génère un certificat auto-signé
+  # au premier démarrage s'il n'existe pas.
+  # ---------------------------------------------------------------------------
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - nginx_certs:/etc/nginx/certs
+    depends_on:
+      api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks: [backend]
+
+volumes:
+  pg_data:
+  redis_data:
+  nginx_certs:
+  qr_keys:
+
+networks:
+  backend:
+    driver: bridge
