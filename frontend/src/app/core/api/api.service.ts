@@ -19,6 +19,9 @@ import {
   ProblemDetail,
   ProfilUtilisateurVue,
   ReservationVue,
+  SponsorAdminVue,
+  SponsorPublicVue,
+  SponsorRequete,
   UtilisateurAdminVue,
   ValidationBilletResponse,
   WebhookResultatVue,
@@ -189,6 +192,42 @@ export class ApiService {
 
   revoquerSessionsUtilisateur(userId: string): Observable<void> {
     return this.http.post<void>(`/api/admin/utilisateurs/${userId}/revoquer-sessions`, {});
+  }
+
+  // ---- Sponsors : vitrine publique ----
+  sponsors(): Observable<SponsorPublicVue[]> {
+    return this.http.get<SponsorPublicVue[]>('/api/sponsors');
+  }
+
+  // ---- Sponsors : administration (ADMIN) ----
+  sponsorsAdmin(): Observable<SponsorAdminVue[]> {
+    return this.http.get<SponsorAdminVue[]>('/api/admin/sponsors');
+  }
+
+  creerSponsor(s: SponsorRequete): Observable<SponsorAdminVue> {
+    return this.http.post<SponsorAdminVue>('/api/admin/sponsors', s);
+  }
+
+  modifierSponsor(id: string, s: SponsorRequete): Observable<SponsorAdminVue> {
+    return this.http.put<SponsorAdminVue>(`/api/admin/sponsors/${id}`, s);
+  }
+
+  supprimerSponsor(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/sponsors/${id}`);
+  }
+
+  importerLogoSponsor(id: string, fichier: File): Observable<SponsorAdminVue> {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    return this.http.put<SponsorAdminVue>(`/api/admin/sponsors/${id}/logo`, corps);
+  }
+
+  retirerLogoSponsor(id: string): Observable<SponsorAdminVue> {
+    return this.http.delete<SponsorAdminVue>(`/api/admin/sponsors/${id}/logo`);
+  }
+
+  ordonnerSponsors(ids: string[]): Observable<SponsorAdminVue[]> {
+    return this.http.put<SponsorAdminVue[]>('/api/admin/sponsors/ordre', { ids });
   }
 }
 

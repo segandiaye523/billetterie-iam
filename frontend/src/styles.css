@@ -1,52 +1,105 @@
 :root {
-  --vert: #00853f;
-  --jaune: #fdef42;
-  --rouge: #e31b23;
-  --texte: #1f2933;
-  --fond: #f5f7fa;
-  --bord: #d9e2ec;
+  --vert: #059669;
+  --vert-fonce: #047857;
+  --vert-clair: #ecfdf5;
+  --jaune: #fbbf24;
+  --rouge: #dc2626;
+  --texte: #0f172a;
+  --texte-secondaire: #475569;
+  --fond: #f1f5f9;
+  --surface: #ffffff;
+  --bord: #e2e8f0;
+  --ombre-carte: 0 4px 20px -4px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texte);
   background: var(--fond);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
-a { color: var(--vert); }
+a {
+  color: var(--vert);
+  transition: color 0.15s ease;
+}
 
-main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+main {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
 
 .carte {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--bord);
-  border-radius: 10px;
-  padding: 20px;
-  margin-bottom: 16px;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--ombre-carte);
 }
 
-button, .btn {
+button,
+.btn {
   cursor: pointer;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 16px;
   font-size: 14px;
+  font-weight: 600;
   background: var(--vert);
   color: #fff;
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
-button.secondaire { background: #fff; color: var(--vert); border: 1px solid var(--vert); }
+
+button:hover:not(:disabled),
+.btn:hover {
+  background: var(--vert-fonce);
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.secondaire,
+.btn.secondaire {
+  background: #fff;
+  color: var(--texte);
+  border: 1px solid var(--bord);
+}
+
+button.secondaire:hover:not(:disabled),
+.btn.secondaire:hover {
+  border-color: var(--vert);
+  color: var(--vert);
+  background: var(--vert-clair);
+}
 
 pre {
-  background: #102a43;
-  color: #d9e2ec;
-  padding: 12px;
-  border-radius: 6px;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 14px;
+  border-radius: 10px;
   overflow-x: auto;
   font-size: 13px;
 }
 
-.erreur { color: var(--rouge); }
-.ok { color: var(--vert); }
+.erreur {
+  color: var(--rouge);
+}
+
+.ok {
+  color: var(--vert);
+}

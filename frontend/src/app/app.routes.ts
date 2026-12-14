@@ -15,6 +15,13 @@ export const routes: Routes = [
     title: 'Plan des places',
   },
 
+  {
+    path: 'partenaires',
+    loadComponent: () =>
+      import('./features/public/partenaires.component').then((m) => m.PartenairesComponent),
+    title: 'Nos partenaires',
+  },
+
   // ---- Commun aux connectés ----
   {
     path: 'profil',

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import sn.billetterie.domain.enums.ModeSaisieScan;
 import sn.billetterie.domain.enums.ResultatScan;
 import sn.billetterie.domain.enums.StatutBillet;
+import sn.billetterie.domain.enums.TypeEvenement;
 
 public final class BilletDtos {
 
@@ -23,6 +24,8 @@ public final class BilletDtos {
             String evenementTitre,
             String evenementLieu,
             Instant evenementDate,
+            TypeEvenement evenementType,
+            String evenementImageUrl,
             String categorie,
             String rang,
             int numero,

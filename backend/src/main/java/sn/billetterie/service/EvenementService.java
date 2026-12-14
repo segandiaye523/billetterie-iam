@@ -73,7 +73,7 @@ public class EvenementService {
             BigDecimal prixMin = e.getCategories().stream().map(CategoriePlace::getPrix)
                     .min(BigDecimal::compareTo).orElse(null);
             return new EvenementResume(e.getId(), e.getTitre(), e.getLieu(), e.getDateDebut(), e.getStatut(),
-                    prixMin, dispo, capacite);
+                    e.getTypeEvenement(), e.getImageUrl(), prixMin, dispo, capacite);
         }).toList();
     }
 
@@ -86,7 +86,7 @@ public class EvenementService {
                         parCategorie.getOrDefault(c.getId(), Map.of()).getOrDefault(StatutPlace.LIBRE, 0L)))
                 .toList();
         return new EvenementDetail(e.getId(), e.getTitre(), e.getDescription(), e.getLieu(), e.getDateDebut(),
-                e.getStatut(), categories);
+                e.getStatut(), e.getTypeEvenement(), e.getImageUrl(), categories);
     }
 
     @Transactional(readOnly = true)
@@ -111,7 +111,7 @@ public class EvenementService {
     public EvenementOrganisateurVue creer(String organisateurId, EvenementCreation demande) {
         verifierCategories(demande.categories());
         Evenement e = new Evenement(organisateurId, demande.titre().trim(), demande.description(),
-                demande.lieu().trim(), demande.dateDebut());
+                demande.lieu().trim(), demande.dateDebut(), demande.typeEvenement(), demande.imageUrl());
         List<Place> nouvelles = new ArrayList<>();
         for (CategorieCreation c : demande.categories()) {
             CategoriePlace categorie = e.ajouterCategorie(c.nom().trim(), c.prix(), c.capacite(), c.placesParRang());
@@ -148,7 +148,8 @@ public class EvenementService {
     @Transactional
     public EvenementOrganisateurVue modifier(String organisateurId, UUID id, EvenementModification demande) {
         Evenement e = proprietaire(organisateurId, id);
-        e.modifier(demande.titre().trim(), demande.description(), demande.lieu().trim(), demande.dateDebut());
+        e.modifier(demande.titre().trim(), demande.description(), demande.lieu().trim(), demande.dateDebut(),
+                demande.typeEvenement(), demande.imageUrl());
         return versVueOrganisateur(e);
     }
 
@@ -259,6 +260,7 @@ public class EvenementService {
             recette = recette.add(c.getPrix().multiply(BigDecimal.valueOf(v)));
         }
         return new EvenementOrganisateurVue(e.getId(), e.getTitre(), e.getDescription(), e.getLieu(), e.getDateDebut(),
-                e.getStatut(), capacite, libres, bloquees, vendues, recette, stats);
+                e.getStatut(), e.getTypeEvenement(), e.getImageUrl(),
+                capacite, libres, bloquees, vendues, recette, stats);
     }
 }

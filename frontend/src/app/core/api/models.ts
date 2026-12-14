@@ -1,9 +1,91 @@
 export type StatutPlace = 'LIBRE' | 'BLOQUEE' | 'VENDUE';
 export type StatutEvenement = 'BROUILLON' | 'PUBLIE' | 'ANNULE';
+export type TypeEvenement =
+  | 'GALA'
+  | 'CONFERENCE'
+  | 'CONCERT'
+  | 'SPORT'
+  | 'FESTIVAL'
+  | 'SPECTACLE'
+  | 'AUTRE';
 export type StatutReservation = 'EN_ATTENTE' | 'PAYEE' | 'EXPIREE' | 'ANNULEE';
 export type OperateurPaiement = 'WAVE' | 'ORANGE_MONEY';
 export type StatutPaiement = 'INITIE' | 'SUCCES' | 'ECHEC' | 'REMBOURSE';
 export type StatutBillet = 'VALIDE' | 'UTILISE' | 'REMBOURSE' | 'ANNULE';
+
+export interface TypeEvenementMeta {
+  code: TypeEvenement;
+  libelle: string;
+  icone: string;
+  imageParDefaut: string;
+  sceneLibelle: string;
+}
+
+export const TYPES_EVENEMENT: readonly TypeEvenementMeta[] = [
+  {
+    code: 'GALA',
+    libelle: 'Gala & Soirée',
+    icone: '🥂',
+    imageParDefaut: '/images/evenements/gala-tdsi.jpg',
+    sceneLibelle: 'PODIUM D’HONNEUR / ESTRADE DE GALA',
+  },
+  {
+    code: 'CONFERENCE',
+    libelle: 'Conférence & Tech',
+    icone: '🎓',
+    imageParDefaut: '/images/evenements/conference-tech.jpg',
+    sceneLibelle: 'TRIBUNE ORATEURS / ÉCRAN PRINCIPAL',
+  },
+  {
+    code: 'CONCERT',
+    libelle: 'Concert & Musique',
+    icone: '🎤',
+    imageParDefaut: '/images/evenements/concert-dakar.jpg',
+    sceneLibelle: 'SCÈNE PRINCIPALE / ARTISTE',
+  },
+  {
+    code: 'SPORT',
+    libelle: 'Sport & Compétition',
+    icone: '⚽',
+    imageParDefaut: '/images/evenements/sport-diamniadio.jpg',
+    sceneLibelle: 'TERRAIN / ARÈNE',
+  },
+  {
+    code: 'FESTIVAL',
+    libelle: 'Festival & Culture',
+    icone: '🎷',
+    imageParDefaut: '/images/evenements/festival-culture.jpg',
+    sceneLibelle: 'SCÈNE / ESPACE CENTRAL',
+  },
+  {
+    code: 'SPECTACLE',
+    libelle: 'Spectacle & Arts',
+    icone: '🎭',
+    imageParDefaut: '/images/evenements/festival-culture.jpg',
+    sceneLibelle: 'SCÈNE / PLATEAU',
+  },
+  {
+    code: 'AUTRE',
+    libelle: 'Événement',
+    icone: '✨',
+    imageParDefaut: '/images/evenements/gala-tdsi.jpg',
+    sceneLibelle: 'ESPACE PRINCIPAL / PODIUM',
+  },
+];
+
+export function metaTypeEvenement(type?: TypeEvenement | null): TypeEvenementMeta {
+  return TYPES_EVENEMENT.find((t) => t.code === type) ?? TYPES_EVENEMENT[TYPES_EVENEMENT.length - 1];
+}
+
+export function visuelEvenement(
+  imageUrl?: string | null,
+  type?: TypeEvenement | null,
+): string {
+  if (imageUrl && imageUrl.trim().length > 0) {
+    return imageUrl;
+  }
+  return metaTypeEvenement(type).imageParDefaut;
+}
 
 export interface EvenementResume {
   id: string;
@@ -11,6 +93,8 @@ export interface EvenementResume {
   lieu: string;
   dateDebut: string;
   statut: StatutEvenement;
+  typeEvenement: TypeEvenement;
+  imageUrl: string | null;
   prixMin: number | null;
   placesDisponibles: number;
   capaciteTotale: number;
@@ -32,6 +116,8 @@ export interface EvenementDetail {
   lieu: string;
   dateDebut: string;
   statut: StatutEvenement;
+  typeEvenement: TypeEvenement;
+  imageUrl: string | null;
   categories: CategorieVue[];
 }
 
@@ -80,6 +166,8 @@ export interface EvenementCreation {
   description: string | null;
   lieu: string;
   dateDebut: string;
+  typeEvenement: TypeEvenement;
+  imageUrl: string | null;
   categories: CategorieCreation[];
 }
 
@@ -103,6 +191,8 @@ export interface EvenementOrganisateurVue {
   lieu: string;
   dateDebut: string;
   statut: StatutEvenement;
+  typeEvenement: TypeEvenement;
+  imageUrl: string | null;
   capaciteTotale: number;
   libres: number;
   bloquees: number;
@@ -139,6 +229,8 @@ export interface BilletVue {
   evenementTitre: string;
   evenementLieu: string;
   evenementDate: string;
+  evenementType: TypeEvenement | null;
+  evenementImageUrl: string | null;
   categorie: string;
   rang: string;
   numero: number;
@@ -254,4 +346,47 @@ export interface ProfilUtilisateurVue {
   email: string | null;
   nomComplet: string | null;
   roles: string[];
+}
+
+// ---- Sponsors / partenaires ----
+export type NiveauSponsor = 'PLATINE' | 'OR' | 'ARGENT' | 'PARTENAIRE';
+
+export const NIVEAUX_SPONSOR: readonly { code: NiveauSponsor; libelle: string; pluriel: string }[] = [
+  { code: 'PLATINE', libelle: 'Partenaire Platine', pluriel: 'Partenaires Platine' },
+  { code: 'OR', libelle: 'Partenaire Or', pluriel: 'Partenaires Or' },
+  { code: 'ARGENT', libelle: 'Partenaire Argent', pluriel: 'Partenaires Argent' },
+  { code: 'PARTENAIRE', libelle: 'Partenaire officiel', pluriel: 'Partenaires officiels & médias' },
+];
+
+export function libelleNiveauSponsor(niveau: NiveauSponsor): string {
+  return NIVEAUX_SPONSOR.find((n) => n.code === niveau)?.libelle ?? niveau;
+}
+
+export interface SponsorPublicVue {
+  id: string;
+  nom: string;
+  description: string | null;
+  siteWeb: string | null;
+  niveau: NiveauSponsor;
+  logoUrl: string | null;
+}
+
+export interface SponsorAdminVue extends SponsorPublicVue {
+  ordre: number;
+  actif: boolean;
+  dateDebut: string | null;
+  dateFin: string | null;
+  visibleAujourdhui: boolean;
+  createdAt: string;
+}
+
+export interface SponsorRequete {
+  nom: string;
+  description: string | null;
+  siteWeb: string | null;
+  niveau: NiveauSponsor;
+  ordre: number | null;
+  actif: boolean;
+  dateDebut: string | null;
+  dateFin: string | null;
 }

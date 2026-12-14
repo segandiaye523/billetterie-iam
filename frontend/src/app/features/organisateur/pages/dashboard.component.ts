@@ -7,6 +7,8 @@ import { ApiService, messageErreur } from '../../../core/api/api.service';
 import {
   DemandeRemboursementVue,
   EvenementOrganisateurVue,
+  metaTypeEvenement,
+  visuelEvenement,
 } from '../../../core/api/models';
 import { BadgeStatutComponent } from '../../../shared/badge-statut.component';
 
@@ -101,14 +103,20 @@ type OngletOrganisateur = 'evenements' | 'remboursements';
         </section>
       } @else {
         @for (ev of evenements(); track ev.id) {
-          <article class="carte">
+          <article class="carte carte-orga">
             <div class="ligne-haut">
-              <div>
-                <h2>{{ ev.titre }}</h2>
-                <p class="meta">
-                  {{ ev.dateDebut | date: 'dd/MM/yyyy HH:mm' }} · 📍 {{ ev.lieu }} ·
-                  <app-badge-statut [statut]="ev.statut" />
-                </p>
+              <div class="bloc-titre-orga">
+                <img class="mini-affiche" [src]="visuel(ev)" [alt]="ev.titre" />
+                <div>
+                  <span class="tag-type-orga">
+                    {{ metaType(ev).icone }} {{ metaType(ev).libelle }}
+                  </span>
+                  <h2>{{ ev.titre }}</h2>
+                  <p class="meta">
+                    {{ ev.dateDebut | date: 'dd/MM/yyyy HH:mm' }} · 📍 {{ ev.lieu }} ·
+                    <app-badge-statut [statut]="ev.statut" />
+                  </p>
+                </div>
               </div>
               <div class="actions">
                 <a
@@ -327,6 +335,25 @@ type OngletOrganisateur = 'evenements' | 'remboursements';
     }
 
     .ligne-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .bloc-titre-orga { display: flex; align-items: center; gap: 14px; }
+    .mini-affiche {
+      width: 84px;
+      height: 62px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--bord);
+      flex-shrink: 0;
+    }
+    .tag-type-orga {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--vert-fonce);
+      background: var(--vert-clair);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
     h2 { margin: 0 0 6px; font-size: 1.15rem; }
     h3 { margin: 0 0 4px; font-size: 1.08rem; }
     .meta { margin: 0; font-size: 13px; color: #52606d; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -470,6 +497,14 @@ export class OrganisateurDashboardComponent implements OnInit {
   protected tauxEvenement(ev: EvenementOrganisateurVue): number {
     if (ev.capaciteTotale <= 0) return 0;
     return Math.min(100, Math.round((ev.vendues / ev.capaciteTotale) * 100));
+  }
+
+  protected metaType(ev: EvenementOrganisateurVue) {
+    return metaTypeEvenement(ev.typeEvenement);
+  }
+
+  protected visuel(ev: EvenementOrganisateurVue): string {
+    return visuelEvenement(ev.imageUrl, ev.typeEvenement);
   }
 
   protected exporterCsv(ev: EvenementOrganisateurVue): void {

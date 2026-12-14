@@ -133,6 +133,8 @@ public class BilletService {
                 evt != null ? evt.getTitre() : "",
                 evt != null ? evt.getLieu() : "",
                 evt != null ? evt.getDateDebut() : null,
+                evt != null ? evt.getTypeEvenement() : null,
+                evt != null ? evt.getImageUrl() : null,
                 b.getCategorieNom(),
                 b.getRang(),
                 b.getNumero(),

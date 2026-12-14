@@ -8,6 +8,8 @@ import {
   BilletVue,
   DemandeRemboursementVue,
   ReservationVue,
+  metaTypeEvenement,
+  visuelEvenement,
 } from '../../../core/api/models';
 import { BadgeStatutComponent } from '../../../shared/badge-statut.component';
 import { CompteAReboursComponent } from '../../../shared/compte-a-rebours.component';
@@ -98,10 +100,25 @@ type OngletClient = 'billets' | 'reservations' | 'remboursements';
         <div class="liste-billets">
           @for (b of billets(); track b.id) {
             <article class="carte carte-billet" [class.billet-inactif]="b.statut !== 'VALIDE'">
+              <div class="billet-photo">
+                <img [src]="visuelBillet(b)" [alt]="b.evenementTitre" />
+                <div class="billet-photo-voile">
+                  <app-badge-statut [statut]="b.statut" />
+                  <div class="billet-photo-bas">
+                    <span class="photo-cat">
+                      {{ metaType(b).icone }} {{ b.categorie }}
+                    </span>
+                    <strong class="photo-siege">Place {{ b.rang }}{{ b.numero }}</strong>
+                  </div>
+                </div>
+              </div>
+
               <div class="billet-infos">
                 <div>
                   <div class="billet-badges">
-                    <app-badge-statut [statut]="b.statut" />
+                    <span class="categorie-tag">
+                      {{ metaType(b).icone }} {{ metaType(b).libelle }}
+                    </span>
                     <span class="categorie-tag">{{ b.categorie }}</span>
                     <span class="place-tag">Place {{ b.rang }}{{ b.numero }}</span>
                   </div>
@@ -439,22 +456,47 @@ type OngletClient = 'billets' | 'reservations' | 'remboursements';
     .alerte-attente { color: #854d0e; background: #fef9c3; padding: 8px 12px; border-radius: 6px; display: inline-block; }
     .actions-vide { display: flex; gap: 10px; flex-wrap: wrap; }
 
-    .liste-billets { display: flex; flex-direction: column; gap: 16px; }
+    .liste-billets { display: flex; flex-direction: column; gap: 18px; }
     .carte-billet {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: 220px 1fr auto;
       align-items: stretch;
-      gap: 24px;
-      flex-wrap: wrap;
-      border-left: 5px solid var(--vert);
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
       margin-bottom: 0;
     }
     .carte-billet.billet-inactif {
-      border-left-color: #94a3b8;
+      opacity: 0.86;
     }
+    .billet-photo {
+      position: relative;
+      min-height: 190px;
+      background: #0f172a;
+    }
+    .billet-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .billet-photo-voile {
+      position: absolute;
+      inset: 0;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.2) 45%, rgba(15, 23, 42, 0.85));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      color: #fff;
+    }
+    .billet-photo-bas { display: flex; flex-direction: column; gap: 2px; }
+    .photo-cat { font-size: 12px; color: #fde047; font-weight: 700; }
+    .photo-siege { font-size: 1.15rem; font-weight: 800; }
     .billet-infos {
-      flex: 1;
-      min-width: 260px;
+      padding: 20px 22px;
+      min-width: 240px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -537,23 +579,25 @@ type OngletClient = 'billets' | 'reservations' | 'remboursements';
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding-left: 24px;
+      padding: 20px 22px;
+      background: #f8fafc;
       border-left: 2px dashed var(--bord);
     }
     .cadre-qr {
       background: #fff;
       border: 1px solid var(--bord);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 8px;
       line-height: 0;
     }
     .legende-qr { margin-top: 8px; font-size: 13px; color: #334155; text-align: center; }
 
-    @media (max-width: 680px) {
+    @media (max-width: 820px) {
+      .carte-billet {
+        grid-template-columns: 1fr;
+      }
       .billet-qr {
         width: 100%;
-        padding-left: 0;
-        padding-top: 16px;
         border-left: none;
         border-top: 2px dashed var(--bord);
       }
@@ -738,6 +782,14 @@ export class MesBilletsComponent implements OnInit, OnDestroy {
 
   protected jtiCourt(jti: string): string {
     return jti.length > 8 ? `${jti.slice(0, 8)}…` : jti;
+  }
+
+  protected metaType(b: BilletVue) {
+    return metaTypeEvenement(b.evenementType);
+  }
+
+  protected visuelBillet(b: BilletVue): string {
+    return visuelEvenement(b.evenementImageUrl, b.evenementType);
   }
 
   protected async partagerOuCopier(b: BilletVue): Promise<void> {

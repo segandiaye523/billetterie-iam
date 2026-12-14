@@ -6,8 +6,9 @@ import { ApiService, messageErreur } from '../../../core/api/api.service';
 import { AuditEntryVue, ResultatAudit, UtilisateurAdminVue } from '../../../core/api/models';
 import { Role } from '../../../core/auth/auth.service';
 import { BadgeStatutComponent } from '../../../shared/badge-statut.component';
+import { AdminSponsorsComponent } from './admin-sponsors.component';
 
-type OngletAdmin = 'audit' | 'utilisateurs';
+type OngletAdmin = 'audit' | 'utilisateurs' | 'sponsors';
 
 const ACTIONS_AUDIT: readonly string[] = [
   'CONNEXION',
@@ -23,13 +24,16 @@ const ACTIONS_AUDIT: readonly string[] = [
   'EVENEMENT_ANNULE',
   'CHANGEMENT_ROLE',
   'REVOCATION_SESSION',
+  'SPONSOR_CREE',
+  'SPONSOR_MODIFIE',
+  'SPONSOR_SUPPRIME',
 ];
 
 const ROLES_DISPONIBLES: readonly Role[] = ['CLIENT', 'ORGANISATEUR', 'CONTROLEUR', 'ADMIN'];
 
 @Component({
   selector: 'app-admin-accueil',
-  imports: [FormsModule, DatePipe, BadgeStatutComponent],
+  imports: [FormsModule, DatePipe, BadgeStatutComponent, AdminSponsorsComponent],
   template: `
     <section class="carte entete">
       <div>
@@ -68,6 +72,14 @@ const ROLES_DISPONIBLES: readonly Role[] = ['CLIENT', 'ORGANISATEUR', 'CONTROLEU
       >
         👥 Utilisateurs, Rôles & MFA ({{ utilisateurs().length }})
       </button>
+      <button
+        type="button"
+        class="onglet"
+        [class.actif]="onglet() === 'sponsors'"
+        (click)="changerOnglet('sponsors')"
+      >
+        🤝 Sponsors & partenaires
+      </button>
     </nav>
 
     @if (erreur()) {
@@ -77,7 +89,9 @@ const ROLES_DISPONIBLES: readonly Role[] = ['CLIENT', 'ORGANISATEUR', 'CONTROLEU
       <section class="carte confirmation" role="status">✅ {{ confirmation() }}</section>
     }
 
-    @if (onglet() === 'audit') {
+    @if (onglet() === 'sponsors') {
+      <app-admin-sponsors />
+    } @else if (onglet() === 'audit') {
       <section class="grille-kpi" aria-label="Indicateurs du journal d'audit">
         <div class="carte kpi">
           <span class="kpi-label">Événements audités</span>
@@ -853,6 +867,8 @@ export class AdminAccueilComponent implements OnInit {
 
   protected changerOnglet(cible: OngletAdmin): void {
     this.erreur.set(null);
+    // Retour sur le journal après une gestion des sponsors : on rafraîchit pour voir les nouvelles traces.
+    if (cible === 'audit' && this.onglet() === 'sponsors') this.chargerAudit();
     this.onglet.set(cible);
   }
 
@@ -979,6 +995,7 @@ export class AdminAccueilComponent implements OnInit {
     if (action.startsWith('PAIEMENT_')) return 'cat-paiement';
     if (action.startsWith('BILLET_')) return 'cat-billet';
     if (action.startsWith('REMBOURSEMENT_')) return 'cat-remboursement';
+    if (action.startsWith('SPONSOR_')) return 'cat-iam';
     return 'cat-evenement';
   }
 

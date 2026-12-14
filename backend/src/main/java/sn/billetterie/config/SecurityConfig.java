@@ -32,6 +32,7 @@ public class SecurityConfig {
                 // Visiteur (non connecté) : catalogue + plan des places + flux SSE
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/evenements", "/api/evenements/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/sponsors", "/api/sponsors/**").permitAll()
                 // Webhook : pas de JWT, mais signature HMAC vérifiée dans le contrôleur (J3)
                 .requestMatchers(HttpMethod.POST, "/api/paiements/webhook").permitAll()
                 // Espaces par rôle
