@@ -390,3 +390,37 @@ export interface SponsorRequete {
   dateDebut: string | null;
   dateFin: string | null;
 }
+
+// ---- Achat sans compte (invité) ----
+export type CanalLivraison = 'EMAIL' | 'WHATSAPP';
+
+export interface CommandeInviteVue {
+  reservation: ReservationVue;
+  /** Jeton secret d'accès à la commande : à conserver côté navigateur, jamais réaffiché par l'API. */
+  jetonAcces: string;
+}
+
+export interface PaiementInviteRequete {
+  operateur: OperateurPaiement;
+  telephone: string;
+  canal: CanalLivraison;
+  email: string | null;
+  whatsapp: string | null;
+  nom: string | null;
+}
+
+export interface LivraisonVue {
+  canal: CanalLivraison;
+  destinationMasquee: string;
+}
+
+export interface PaiementInviteVue {
+  paiement: PaiementInitieVue;
+  livraison: LivraisonVue;
+}
+
+export interface MessageWhatsAppVue {
+  id: string;
+  contenu: string;
+  envoyeLe: string;
+}

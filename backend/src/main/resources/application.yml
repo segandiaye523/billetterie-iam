@@ -93,5 +93,10 @@ app:
     realm: billetterie
     admin-user: ${KEYCLOAK_ADMIN_USER:admin}
     admin-password: ${KEYCLOAK_ADMIN_PASSWORD:admin_secret}
+  public-url: ${APP_PUBLIC_URL:https://localhost}       # base des liens envoyés aux acheteurs
+  invite:
+    reservations-par-heure: ${INVITE_RESERVATIONS_PAR_HEURE:10}   # quota d'achats sans compte par IP
+  whatsapp:
+    mode: ${WHATSAPP_MODE:simulateur}                   # simulateur (démo) | desactive
   pii:
     aes-key-base64: ${PII_AES_KEY_BASE64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}

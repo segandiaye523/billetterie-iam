@@ -18,6 +18,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import sn.billetterie.domain.entity.Billet;
+import sn.billetterie.domain.enums.CanalLivraison;
 
 /**
  * Envoi asynchrone des billets QR par e-mail après validation de la transaction SQL.
@@ -34,19 +35,67 @@ public class NotificationService {
 
     private final JavaMailSender mailSender;
     private final QrJwtService qrJwtService;
+    private final WhatsAppService whatsApp;
     private final String expediteur;
 
     public NotificationService(JavaMailSender mailSender,
                                QrJwtService qrJwtService,
+                               WhatsAppService whatsApp,
                                @Value("${app.mail.from:no-reply@billetterie.sn}") String expediteur) {
         this.mailSender = mailSender;
         this.qrJwtService = qrJwtService;
+        this.whatsApp = whatsApp;
         this.expediteur = expediteur;
     }
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void envoyerBillets(BilletsEmisEvent evenement) {
+        if (evenement.canal() == CanalLivraison.WHATSAPP) {
+            envoyerParWhatsApp(evenement);
+        } else {
+            envoyerParEmail(evenement);
+        }
+    }
+
+    private void envoyerParWhatsApp(BilletsEmisEvent evt) {
+        String numero = evt.whatsappDestinataire();
+        if (numero == null || numero.isBlank()) {
+            log.warn("Livraison WhatsApp demandée sans numéro : envoi ignoré ({} billet(s))", evt.billets().size());
+            return;
+        }
+        try {
+            whatsApp.envoyer(numero, construireTexteWhatsApp(evt));
+        } catch (Exception e) {
+            log.warn("Échec d'envoi WhatsApp à {} : {}", NumeroWhatsApp.masquer(numero), e.getMessage());
+        }
+    }
+
+    /** Texte WhatsApp : pas de pièce jointe, les QR codes s'ouvrent depuis le lien sécurisé. */
+    static String construireTexteWhatsApp(BilletsEmisEvent evt) {
+        StringBuilder sb = new StringBuilder(512);
+        sb.append("🎟️ *Billetterie Sénégal*\n\n");
+        sb.append(evt.nomAcheteur() != null && !evt.nomAcheteur().isBlank()
+                ? "Bonjour " + evt.nomAcheteur().trim() + ", merci" : "Merci").append(" pour votre achat !\n\n");
+        sb.append("*").append(evt.titreEvenement()).append("*\n");
+        sb.append("📍 ").append(evt.lieuEvenement()).append("\n");
+        if (evt.dateEvenement() != null) {
+            sb.append("📅 ").append(FORMAT_DATE.format(evt.dateEvenement())).append("\n");
+        }
+        sb.append("\n");
+        for (Billet b : evt.billets()) {
+            sb.append("• ").append(b.getCategorieNom()).append(" — Place ").append(b.getRang()).append(b.getNumero())
+              .append("\n");
+        }
+        sb.append("\nMontant payé : ").append(evt.montantTotal()).append(" FCFA\n\n");
+        if (evt.lienBillets() != null) {
+            sb.append("👉 Vos billets QR : ").append(evt.lienBillets()).append("\n\n");
+        }
+        sb.append("Présentez le QR code à l'entrée. Ce lien est personnel : ne le partagez pas.");
+        return sb.toString();
+    }
+
+    private void envoyerParEmail(BilletsEmisEvent evenement) {
         String destinataire = evenement.emailDestinataire();
         if (destinataire == null || destinataire.isBlank()) {
             log.info("Aucun e-mail destinataire renseigné : envoi SMTP ignoré ({} billet(s))",
@@ -98,6 +147,13 @@ public class NotificationService {
         sb.append("    <p style=\"margin:0;\"><strong>Montant payé :</strong> ")
           .append(evt.montantTotal()).append(" FCFA</p>\n");
         sb.append("  </div>\n");
+
+        if (evt.lienBillets() != null) {
+            sb.append("  <p style=\"margin:0 0 20px;text-align:center;\"><a href=\"")
+              .append(echapperHtml(evt.lienBillets()))
+              .append("\" style=\"display:inline-block;background:#059669;color:#ffffff;text-decoration:none;"
+                      + "font-weight:700;padding:12px 22px;border-radius:10px;\">Retrouver mes billets en ligne</a></p>\n");
+        }
 
         for (Billet b : evt.billets()) {
             String cid = "qr-" + b.getJti();

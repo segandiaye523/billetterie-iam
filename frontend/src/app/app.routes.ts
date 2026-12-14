@@ -22,6 +22,19 @@ export const routes: Routes = [
     title: 'Nos partenaires',
   },
 
+  {
+    path: 'commande/:id',
+    loadComponent: () =>
+      import('./features/public/commande-invite.component').then((m) => m.CommandeInviteComponent),
+    title: 'Ma commande',
+  },
+  {
+    path: 'simulateur-whatsapp',
+    loadComponent: () =>
+      import('./features/public/simulateur-whatsapp.component').then((m) => m.SimulateurWhatsAppComponent),
+    title: 'Simulateur WhatsApp (démo)',
+  },
+
   // ---- Commun aux connectés ----
   {
     path: 'profil',

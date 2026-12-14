@@ -36,6 +36,7 @@ import sn.billetterie.domain.entity.Paiement;
 import sn.billetterie.domain.entity.Reservation;
 import sn.billetterie.domain.entity.WebhookEvent;
 import sn.billetterie.domain.enums.ActionAudit;
+import sn.billetterie.domain.enums.CanalLivraison;
 import sn.billetterie.domain.enums.ResultatAudit;
 import sn.billetterie.domain.enums.StatutBillet;
 import sn.billetterie.domain.enums.StatutPaiement;
@@ -77,6 +78,13 @@ public class PaiementService {
     private record ResultatTransactionWebhook(WebhookResultatVue vue, boolean reservationExpiree) {
     }
 
+    /** Où envoyer les billets une fois le paiement confirmé. */
+    public record Livraison(CanalLivraison canal, String email, String whatsapp, String nom) {
+        public static Livraison parEmail(String email) {
+            return new Livraison(CanalLivraison.EMAIL, email, null, null);
+        }
+    }
+
     private final PaiementRepository paiements;
     private final WebhookEventRepository webhookEvents;
     private final ReservationRepository reservations;
@@ -91,6 +99,7 @@ public class PaiementService {
     private final AuditService auditService;
     private final Clock horloge;
     private final String hmacSecret;
+    private final String urlPublique;
 
     public PaiementService(PaiementRepository paiements,
                            WebhookEventRepository webhookEvents,
@@ -105,7 +114,8 @@ public class PaiementService {
                            ApplicationEventPublisher evenementsApplicatifs,
                            AuditService auditService,
                            Clock horloge,
-                           @Value("${app.webhook.hmac-secret}") String hmacSecret) {
+                           @Value("${app.webhook.hmac-secret}") String hmacSecret,
+                           @Value("${app.public-url:https://localhost}") String urlPublique) {
         this.paiements = paiements;
         this.webhookEvents = webhookEvents;
         this.reservations = reservations;
@@ -120,6 +130,7 @@ public class PaiementService {
         this.auditService = auditService;
         this.horloge = horloge;
         this.hmacSecret = hmacSecret;
+        this.urlPublique = urlPublique.replaceAll("/+$", "");
     }
 
     // -------------------------------------------------------------------------
@@ -127,6 +138,11 @@ public class PaiementService {
     // -------------------------------------------------------------------------
 
     public PaiementInitieVue initier(String clientId, String clientEmail, InitiationPaiementRequest demande) {
+        return initier(clientId, demande, Livraison.parEmail(clientEmail));
+    }
+
+    public PaiementInitieVue initier(String clientId, InitiationPaiementRequest demande, Livraison livraison) {
+        String clientEmail = livraison.email();
         String telephoneMasque = masquerTelephone(demande.telephone());
 
         return tx.execute(statut -> {
@@ -164,6 +180,7 @@ public class PaiementService {
                         referenceExterne,
                         maintenant);
             }
+            paiement.definirLivraison(livraison.canal(), livraison.email(), livraison.whatsapp(), livraison.nom());
             paiements.save(paiement);
 
             auditService.enregistrer(
@@ -178,7 +195,10 @@ public class PaiementService {
                             + ", operateur=" + paiement.getOperateur()
                             + ", reference=" + paiement.getReferenceExterne()
                             + ", tel=" + telephoneMasque
-                            + ", email=" + clientEmail);
+                            + ", livraison=" + livraison.canal()
+                            + ", email=" + clientEmail
+                            + (livraison.whatsapp() != null ? ", whatsapp=" + livraison.whatsapp() : "")
+                            + (livraison.nom() != null ? ", nom=" + livraison.nom() : ""));
 
             log.info("Paiement {} initié pour la réservation {} ({}, {})",
                     paiement.getId(), reservation.getId(), paiement.getOperateur(), paiement.getMontant());
@@ -428,8 +448,20 @@ public class PaiementService {
                         + ", idempotencyKey=" + idempotencyKey
                         + ", email=" + paiementMaj.getClientEmail());
 
+        // Achat sans compte : jeton de retrait pour le lien envoyé par e-mail / WhatsApp
+        String lienBillets = null;
+        if (clientId.startsWith(ReservationService.PREFIXE_INVITE)) {
+            String jetonRetrait = JetonInvite.generer();
+            reservations.definirJetonRetrait(reservationId, JetonInvite.empreinte(jetonRetrait));
+            lienBillets = urlPublique + "/commande/" + reservationId + "#t=" + jetonRetrait;
+        }
+
         evenementsApplicatifs.publishEvent(new BilletsEmisEvent(
+                paiementMaj.getCanalLivraison(),
                 paiementMaj.getClientEmail(),
+                paiementMaj.getWhatsappDestinataire(),
+                paiementMaj.getNomAcheteur(),
+                lienBillets,
                 evenement.getTitre(),
                 evenement.getLieu(),
                 evenement.getDateDebut(),

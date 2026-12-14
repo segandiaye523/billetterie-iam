@@ -13,13 +13,14 @@ Ce document trace les versions de l'interface et du schéma de données de **Bil
 | **`v1` — Interface originale (MVP J1–J5)** | Commit `e133e1a` / Tag **`ui-v1-originale`** | Interface minimaliste d'origine (cartes blanches sans photos, 2 événements de démo : Concert & Match). | `V1` à `V5` |
 | **`v2` — Interface Pro Multi-Événements** | Branche `main` (après `e133e1a`) | Interface professionnelle pour **tous types d'événements** (Galas & Soirées, Conférences & Tech, Concerts, Sport, Festivals & Culture, Théâtre…), photos d'événements/artistes (galerie locale + upload PC compatible CSP stricte), billet électronique style « Wallet Pass », et ajout de l'événement **Dîner de Gala TDSI (Transmission de Données et Sécurité de l'Information)**. | `V1` à `V6` (`V6__visuels_types_et_gala_tdsi.sql`) |
 | **`v3` — Sponsors & partenaires** | Branche `main` / Tag **`ui-v3-sponsors`** (livrée dans le même commit que la `v2`) | Le Dîner de Gala n'est plus épinglé en haut de l'accueil : bloc d'accueil « Billetterie officielle » + **bandeau défilant des sponsors**. Nouvelle page publique **`/partenaires`** (sponsors groupés par niveau, appel « Devenez partenaire »). Nouvel onglet **Administration → Sponsors & partenaires** (ajout, modification, logo, ordre, masquage, dates, suppression), chaque action tracée dans le journal d'audit. | `V1` à `V7` (`V7__sponsors.sql`) |
+| **`v4` — Achat sans compte (WhatsApp / e-mail)** | Branche `main` / Tag **`ui-v4-achat-sans-compte`** | Le client achète **sans créer de compte** : il choisit ses places, indique où recevoir ses billets (**numéro WhatsApp** ou **adresse e-mail**), paie par Wave / Orange Money et reçoit ses billets QR avec un lien personnel sécurisé. Simulateur WhatsApp de démo sur **`/simulateur-whatsapp`**. | `V1` à `V8` (`V8__achat_sans_compte.sql`) |
 
 ---
 
 ## 2. Comment revenir en arrière sur la première interface (`v1`)
 
 > [!IMPORTANT]
-> Les versions `v2` et `v3` ajoutent les migrations Flyway `V6__visuels_types_et_gala_tdsi.sql` et `V7__sponsors.sql` dans PostgreSQL. Si vous revenez au code `v1`, réinitialisez le volume de base de données de démo (`docker compose down -v`) : sinon Flyway refuse de démarrer car la base contient des migrations (`V6`, `V7`) que le code `v1` ne connaît pas. Attention, `down -v` efface les données de démo (réservations, sponsors ajoutés…).
+> Les versions `v2`, `v3` et `v4` ajoutent les migrations Flyway `V6__visuels_types_et_gala_tdsi.sql`, `V7__sponsors.sql` et `V8__achat_sans_compte.sql` dans PostgreSQL. Si vous revenez à une version antérieure (`v1`, ou `v3` avec le tag `ui-v3-sponsors`), réinitialisez le volume de base de données de démo (`docker compose down -v`) : sinon Flyway refuse de démarrer car la base contient des migrations que ce code ne connaît pas. Attention, `down -v` efface les données de démo (réservations, sponsors ajoutés…).
 
 ### Option A — Tester ou restaurer temporairement la 1re interface (sans perdre la `v2`)
 
@@ -37,7 +38,7 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-Pour revenir ensuite à la **dernière version (`v2` + `v3` sponsors)** :
+Pour revenir ensuite à la **dernière version (`v2` à `v4`)** :
 
 ```powershell
 git checkout main
@@ -58,11 +59,11 @@ git reset --hard ui-v1-originale
 docker compose down -v
 docker compose up -d --build
 
-# 3. Mettre à jour votre dépôt GitHub (la v2/v3 y a été poussée)
+# 3. Mettre à jour votre dépôt GitHub (les versions v2 à v4 y ont été poussées)
 git push --force-with-lease origin main
 ```
 
-> Même après l'option B, la `v2`/`v3` n'est pas perdue : le tag **`ui-v3-sponsors`** la conserve. `git reset --hard ui-v3-sponsors` la restaure.
+> Même après l'option B, rien n'est perdu : le tag **`ui-v4-achat-sans-compte`** conserve la dernière version (`git reset --hard ui-v4-achat-sans-compte`), et **`ui-v3-sponsors`** la version d'avant l'achat sans compte.
 
 ### Option C — Récupérer la version initiale dans un dossier séparé (sans toucher à votre copie de travail)
 
@@ -97,3 +98,19 @@ git worktree remove ..\billetterie-iam-v1
 3. **Administration → Sponsors & partenaires** (rôle `ADMIN` uniquement) : compteurs, aperçu du bandeau, ajout/modification (nom, niveau, site `https://`, description, dates de début et de fin, logo PNG/JPEG/WebP ≤ 512 Ko), ordre ▲▼ au sein d'un niveau, masquer/afficher, suppression avec confirmation.
 4. **Sécurité** : API publique en lecture seule (`GET /api/sponsors`), API d'administration `/api/admin/sponsors` réservée à `ADMIN`, contrôle du vrai contenu des logos (un SVG ou un fichier déguisé est refusé), actions tracées dans le journal d'audit (`SPONSOR_CREE`, `SPONSOR_MODIFIE`, `SPONSOR_SUPPRIME`).
 5. **Données de démo** : les 8 sponsors (Sahel Cloud, Cauris Banque, Baobab Énergie, Kora Assurances, Lumina Télécom, Nexa Mobilité, Atlantika Médias, Daaray Academy) et leurs logos sont **fictifs**. L'adresse `partenariats@billetterie.sn` de la page Partenaires est également fictive (`frontend/src/app/features/public/partenaires.component.ts`).
+
+---
+
+## 5. Détail des changements introduits par la `v4` (achat sans compte)
+
+1. **Parcours d'achat sans compte** : sur le plan de salle, le visiteur clique sur **« Acheter mes billets »** (aucune connexion demandée). Page **`/commande/{id}`** : compte à rebours de 10 min, choix de la livraison (**WhatsApp** → numéro, **e-mail** → adresse, nom facultatif), paiement Wave / Orange Money (case « même numéro que WhatsApp »), puis affichage et téléchargement des billets QR.
+2. **Livraison des billets** :
+   - par **e-mail** : QR codes intégrés + bouton « Retrouver mes billets en ligne » ;
+   - par **WhatsApp** : message avec l'événement, les places et un lien personnel vers les billets. En démo, les messages arrivent dans le **simulateur `/simulateur-whatsapp`** (équivalent de Mailpit). Un envoi réel nécessite un compte WhatsApp Business (Meta Cloud API ou Twilio) et un modèle de message validé (`WHATSAPP_MODE`, `WhatsAppService`).
+3. **Sécurité** :
+   - accès à une commande par **jeton secret de 256 bits** (en-tête `X-Jeton-Commande`), seule son empreinte SHA-256 est stockée ; sans le bon jeton, la commande est « introuvable » (404) ;
+   - le lien reçu après paiement contient un second jeton (« de retrait ») placé après `#` : il n'apparaît pas dans les journaux du serveur et est effacé de la barre d'adresse à l'ouverture ;
+   - **limite anti-robots** : débit limité par Nginx sur `/api/invite/reservations` et **10 réservations sans compte par heure et par adresse IP** (`INVITE_RESERVATIONS_PAR_HEURE`) ;
+   - numéro WhatsApp normalisé au format international, e-mail et nom contrôlés, coordonnées masquées à l'écran, paiement tracé dans le journal d'audit (détails chiffrés).
+4. **Inchangé** : anti-survente, webhook HMAC, idempotence et billets signés RS256 sont les mêmes que pour les clients connectés. Les clients qui ont déjà un compte peuvent toujours se connecter.
+5. **Limite connue** : un acheteur sans compte ne peut pas encore demander lui-même un remboursement.

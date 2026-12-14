@@ -10,6 +10,7 @@ import {
   metaTypeEvenement,
   visuelEvenement,
 } from '../../core/api/models';
+import { memoriserJetonCommande } from '../../core/api/jetons-commande';
 import { AuthService } from '../../core/auth/auth.service';
 
 interface RangGroupe {
@@ -161,9 +162,17 @@ interface RangGroupe {
               </div>
 
               @if (!auth.isLoggedIn()) {
-                <button type="button" class="pleine-largeur" (click)="seConnecterPourReserver()">
-                  Se connecter pour réserver
+                <button
+                  type="button"
+                  class="pleine-largeur"
+                  [disabled]="enCours()"
+                  (click)="reserverSansCompte()"
+                >
+                  {{ enCours() ? 'Réservation en cours…' : 'Acheter mes billets →' }}
                 </button>
+                <p class="aide-invite">
+                  Places gardées 10 min · billets reçus par WhatsApp ou par e-mail.
+                </p>
               } @else if (!auth.hasRole('CLIENT')) {
                 <p class="erreur">Seul un compte CLIENT peut réserver des places.</p>
               } @else {
@@ -541,6 +550,12 @@ interface RangGroupe {
       padding: 12px;
       font-weight: 700;
     }
+    .aide-invite {
+      margin: 8px 0 10px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--texte-secondaire);
+    }
   `,
 })
 export class EvenementDetailComponent implements OnInit, OnDestroy {
@@ -654,8 +669,23 @@ export class EvenementDetailComponent implements OnInit, OnDestroy {
     this.selectionIds.set([...actuelles, place.id]);
   }
 
-  protected seConnecterPourReserver(): void {
-    this.auth.login(`/evenements/${this.id()}`);
+  protected reserverSansCompte(): void {
+    const ids = this.selectionIds();
+    if (ids.length === 0 || this.enCours()) return;
+    this.enCours.set(true);
+    this.alerte.set(null);
+    this.api.reserverInvite(this.id(), ids).subscribe({
+      next: (commande) => {
+        this.enCours.set(false);
+        memoriserJetonCommande(commande.reservation.id, commande.jetonAcces);
+        this.router.navigate(['/commande', commande.reservation.id]);
+      },
+      error: (err: unknown) => {
+        this.enCours.set(false);
+        this.alerte.set(messageErreur(err, 'Cette place vient d’être prise.'));
+        this.chargerPlan(this.id());
+      },
+    });
   }
 
   protected confirmerReservation(): void {

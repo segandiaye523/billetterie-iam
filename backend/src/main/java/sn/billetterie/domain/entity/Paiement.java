@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import sn.billetterie.domain.enums.CanalLivraison;
 import sn.billetterie.domain.enums.OperateurPaiement;
 import sn.billetterie.domain.enums.StatutPaiement;
 
@@ -46,6 +47,16 @@ public class Paiement {
 
     @Column(name = "reference_externe", nullable = false, unique = true, length = 80)
     private String referenceExterne;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "canal_livraison", nullable = false, length = 10)
+    private CanalLivraison canalLivraison = CanalLivraison.EMAIL;
+
+    @Column(name = "whatsapp_destinataire", length = 16)
+    private String whatsappDestinataire;
+
+    @Column(name = "nom_acheteur", length = 80)
+    private String nomAcheteur;
 
     @Column(name = "idempotency_key", unique = true, length = 100)
     private String idempotencyKey;
@@ -84,6 +95,16 @@ public class Paiement {
         }
     }
 
+    /** Coordonnées de livraison des billets (achat invité : saisies au moment de payer). */
+    public void definirLivraison(CanalLivraison canal, String email, String whatsapp, String nom) {
+        this.canalLivraison = canal;
+        this.whatsappDestinataire = canal == CanalLivraison.WHATSAPP ? whatsapp : null;
+        if (canal == CanalLivraison.EMAIL && email != null && !email.isBlank()) {
+            this.clientEmail = email;
+        }
+        this.nomAcheteur = nom;
+    }
+
     public void marquerSucces(Instant confirmedAt, String idempotencyKey) {
         this.statut = StatutPaiement.SUCCES;
         this.confirmedAt = confirmedAt;
@@ -111,4 +132,7 @@ public class Paiement {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getConfirmedAt() { return confirmedAt; }
     public Long getVersion() { return version; }
+    public CanalLivraison getCanalLivraison() { return canalLivraison; }
+    public String getWhatsappDestinataire() { return whatsappDestinataire; }
+    public String getNomAcheteur() { return nomAcheteur; }
 }

@@ -1,10 +1,11 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   AuditEntryVue,
   BilletOrganisateurVue,
   BilletVue,
+  CommandeInviteVue,
   DemandeRemboursementVue,
   EvenementCreation,
   EvenementDetail,
@@ -12,9 +13,12 @@ import {
   EvenementOrganisateurVue,
   EvenementResume,
   HistoriqueScanVue,
+  MessageWhatsAppVue,
   ModeSaisieScan,
   OperateurPaiement,
   PaiementInitieVue,
+  PaiementInviteRequete,
+  PaiementInviteVue,
   PlaceVue,
   ProblemDetail,
   ProfilUtilisateurVue,
@@ -41,6 +45,40 @@ export class ApiService {
   }
   plan(id: string): Observable<PlaceVue[]> {
     return this.http.get<PlaceVue[]>(`/api/evenements/${id}/places`);
+  }
+
+  // ---- Achat sans compte (accès à la commande par jeton) ----
+  reserverInvite(evenementId: string, placeIds: string[]): Observable<CommandeInviteVue> {
+    return this.http.post<CommandeInviteVue>('/api/invite/reservations', { evenementId, placeIds });
+  }
+  commandeInvite(id: string, jeton: string): Observable<ReservationVue> {
+    return this.http.get<ReservationVue>(`/api/invite/reservations/${id}`, { headers: enteteJeton(jeton) });
+  }
+  annulerCommandeInvite(id: string, jeton: string): Observable<void> {
+    return this.http.delete<void>(`/api/invite/reservations/${id}`, { headers: enteteJeton(jeton) });
+  }
+  payerCommandeInvite(id: string, jeton: string, requete: PaiementInviteRequete): Observable<PaiementInviteVue> {
+    return this.http.post<PaiementInviteVue>(`/api/invite/reservations/${id}/paiement`, requete, {
+      headers: enteteJeton(jeton),
+    });
+  }
+  simulerPaiementInvite(
+    id: string,
+    jeton: string,
+    paiementId: string,
+    resultat: 'SUCCES' | 'ECHEC',
+  ): Observable<WebhookResultatVue> {
+    return this.http.post<WebhookResultatVue>(
+      `/api/invite/reservations/${id}/paiement/${paiementId}/simuler`,
+      { resultat, idempotencyKey: `whk-${paiementId}-${resultat}` },
+      { headers: enteteJeton(jeton) },
+    );
+  }
+  billetsInvite(id: string, jeton: string): Observable<BilletVue[]> {
+    return this.http.get<BilletVue[]>(`/api/invite/reservations/${id}/billets`, { headers: enteteJeton(jeton) });
+  }
+  boiteWhatsAppDemo(numero: string): Observable<MessageWhatsAppVue[]> {
+    return this.http.get<MessageWhatsAppVue[]>(`/api/demo/whatsapp/${encodeURIComponent(numero)}`);
   }
 
   // ---- Client ----
@@ -232,6 +270,10 @@ export class ApiService {
 }
 
 /** Message lisible à partir d'une erreur HTTP (ProblemDetail ou générique). */
+function enteteJeton(jeton: string): HttpHeaders {
+  return new HttpHeaders({ 'X-Jeton-Commande': jeton });
+}
+
 export function messageErreur(err: unknown, defaut = 'Une erreur est survenue'): string {
   if (err instanceof HttpErrorResponse) {
     const pb = err.error as ProblemDetail | null;

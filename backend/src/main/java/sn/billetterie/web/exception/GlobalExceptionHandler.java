@@ -41,6 +41,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return probleme(HttpStatus.UNPROCESSABLE_ENTITY, "Règle métier", e.getMessage());
     }
 
+    @ExceptionHandler(TropDeRequetesException.class)
+    ProblemDetail tropDeRequetes(TropDeRequetesException e) {
+        return probleme(HttpStatus.TOO_MANY_REQUESTS, "Trop de requêtes", e.getMessage());
+    }
+
     @ExceptionHandler(RessourceIntrouvableException.class)
     ProblemDetail introuvable(RessourceIntrouvableException e) {
         return probleme(HttpStatus.NOT_FOUND, "Introuvable", e.getMessage());

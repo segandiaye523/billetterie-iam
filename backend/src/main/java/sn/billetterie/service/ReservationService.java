@@ -44,6 +44,8 @@ import sn.billetterie.web.exception.RessourceIntrouvableException;
 public class ReservationService {
 
     public static final int MAX_PLACES = 6;
+    /** Préfixe des identifiants client des achats sans compte (jamais un "sub" Keycloak, qui est un UUID). */
+    public static final String PREFIXE_INVITE = "invite:";
     private static final Logger log = LoggerFactory.getLogger(ReservationService.class);
 
     private final EvenementRepository evenements;
@@ -75,17 +77,31 @@ public class ReservationService {
     // -------------------------------------------------------------------------
 
     public ReservationVue reserver(String clientId, ReservationRequest demande) {
+        return reserver(clientId, demande, null);
+    }
+
+    /**
+     * Réservation sans compte : l'identifiant client est propre à cette commande
+     * ({@code invite:<uuid>}) et l'accès ultérieur se fait avec le jeton dont on reçoit l'empreinte.
+     */
+    public ReservationVue reserverInvite(ReservationRequest demande, String empreinteJetonAcces) {
+        return reserver(PREFIXE_INVITE + UUID.randomUUID(), demande, empreinteJetonAcces);
+    }
+
+    private ReservationVue reserver(String clientId, ReservationRequest demande, String empreinteJetonAcces) {
         Set<UUID> placeIds = new LinkedHashSet<>(demande.placeIds());
         if (placeIds.isEmpty() || placeIds.size() > MAX_PLACES) {
             throw new RegleMetierException("Une réservation compte de 1 à " + MAX_PLACES + " places");
         }
         // Le verrou Redis englobe toute la transaction : il n'est relâché qu'après COMMIT
         try (RedisPlaceLock.Verrou ignored = verrous.acquerir(placeIds)) {
-            return tx.execute(statut -> creerDansTransaction(clientId, demande.evenementId(), placeIds));
+            return tx.execute(statut -> creerDansTransaction(clientId, demande.evenementId(), placeIds,
+                    empreinteJetonAcces));
         }
     }
 
-    private ReservationVue creerDansTransaction(String clientId, UUID evenementId, Set<UUID> placeIds) {
+    private ReservationVue creerDansTransaction(String clientId, UUID evenementId, Set<UUID> placeIds,
+                                                String empreinteJetonAcces) {
         Instant maintenant = horloge.instant();
         Evenement evenement = evenements.findById(evenementId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Événement introuvable"));
@@ -103,6 +119,9 @@ public class ReservationService {
         }
 
         Reservation reservation = new Reservation(clientId, evenementId, maintenant, maintenant.plus(dureeBlocage));
+        if (empreinteJetonAcces != null) {
+            reservation.marquerInvite(empreinteJetonAcces);
+        }
         for (Place place : selection) {
             place.bloquer(reservation.getId()); // lève PlaceIndisponibleException si déjà prise
             reservation.ajouterLigne(place);

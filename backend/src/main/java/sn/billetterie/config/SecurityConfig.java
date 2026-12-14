@@ -33,6 +33,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/evenements", "/api/evenements/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/sponsors", "/api/sponsors/**").permitAll()
+                // Achat sans compte : pas de JWT, accès à la commande par jeton secret (AchatInviteService)
+                .requestMatchers("/api/invite/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/demo/whatsapp/**").permitAll()
                 // Webhook : pas de JWT, mais signature HMAC vérifiée dans le contrôleur (J3)
                 .requestMatchers(HttpMethod.POST, "/api/paiements/webhook").permitAll()
                 // Espaces par rôle

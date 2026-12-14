@@ -19,7 +19,7 @@ class HmacWebhookVerificationTest {
 
     private final PaiementService paiementService = new PaiementService(
             null, null, null, null, null, null, null, null, null, null, null, null,
-            Clock.systemUTC(), SECRET_VALIDE);
+            Clock.systemUTC(), SECRET_VALIDE, "https://localhost");
 
     @Test
     @DisplayName("Webhook signé HMAC-SHA256 valide (sha256=...) est accepté")

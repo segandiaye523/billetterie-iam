@@ -43,6 +43,16 @@ public class Reservation {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Réservation passée sans compte : l'accès se fait par jeton (voir AchatInviteService). */
+    @Column(nullable = false)
+    private boolean invite;
+
+    @Column(name = "jeton_acces_hash", length = 64)
+    private String jetonAccesHash;
+
+    @Column(name = "jeton_retrait_hash", length = 64)
+    private String jetonRetraitHash;
+
     @Version
     private Long version;
 
@@ -60,6 +70,12 @@ public class Reservation {
         this.montantTotal = BigDecimal.ZERO;
         this.createdAt = maintenant;
         this.expiresAt = expiresAt;
+    }
+
+    /** Marque la réservation comme passée par un invité, accessible avec le jeton dont on garde l'empreinte. */
+    public void marquerInvite(String empreinteJetonAcces) {
+        this.invite = true;
+        this.jetonAccesHash = empreinteJetonAcces;
     }
 
     public void ajouterLigne(Place place) {
@@ -84,4 +100,7 @@ public class Reservation {
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getCreatedAt() { return createdAt; }
     public List<LigneReservation> getLignes() { return lignes; }
+    public boolean isInvite() { return invite; }
+    public String getJetonAccesHash() { return jetonAccesHash; }
+    public String getJetonRetraitHash() { return jetonRetraitHash; }
 }

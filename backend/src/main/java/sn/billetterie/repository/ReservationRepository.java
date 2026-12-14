@@ -40,6 +40,11 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
                       @Param("attendu") StatutReservation attendu,
                       @Param("nouveau") StatutReservation nouveau);
 
+    /** Enregistre l'empreinte du jeton de retrait des billets (achat invité confirmé). */
+    @Modifying(flushAutomatically = true)
+    @Query("update Reservation r set r.jetonRetraitHash = :empreinte where r.id = :id and r.invite = true")
+    int definirJetonRetrait(@Param("id") UUID id, @Param("empreinte") String empreinte);
+
     boolean existsByClientIdAndEvenementIdAndStatut(String clientId, UUID evenementId, StatutReservation statut);
 
     @EntityGraph(attributePaths = "lignes")
