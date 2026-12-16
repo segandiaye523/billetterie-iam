@@ -9,8 +9,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import sn.billetterie.domain.entity.MessageWhatsApp;
+import sn.billetterie.entity.MessageWhatsApp;
 import sn.billetterie.repository.MessageWhatsAppRepository;
+import sn.billetterie.utils.NumeroWhatsApp;
 
 /**
  * Envoi des billets par WhatsApp.

@@ -17,20 +17,21 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import sn.billetterie.domain.entity.Evenement;
-import sn.billetterie.domain.entity.Place;
-import sn.billetterie.domain.entity.Reservation;
-import sn.billetterie.domain.enums.StatutPlace;
-import sn.billetterie.domain.enums.StatutReservation;
+import sn.billetterie.dto.EvenementDtos.PlaceStatut;
+import sn.billetterie.dto.ReservationDtos.ReservationRequest;
+import sn.billetterie.dto.ReservationDtos.ReservationVue;
+import sn.billetterie.entity.Evenement;
+import sn.billetterie.entity.Place;
+import sn.billetterie.entity.Reservation;
+import sn.billetterie.enums.StatutPlace;
+import sn.billetterie.enums.StatutReservation;
+import sn.billetterie.event.PlacesModifieesEvent;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.exception.RessourceIntrouvableException;
+import sn.billetterie.mapper.ReservationMapper;
 import sn.billetterie.repository.EvenementRepository;
 import sn.billetterie.repository.PlaceRepository;
 import sn.billetterie.repository.ReservationRepository;
-import sn.billetterie.web.dto.EvenementDtos.PlaceStatut;
-import sn.billetterie.web.dto.ReservationDtos.LigneVue;
-import sn.billetterie.web.dto.ReservationDtos.ReservationRequest;
-import sn.billetterie.web.dto.ReservationDtos.ReservationVue;
-import sn.billetterie.web.exception.RegleMetierException;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
 
 /**
  * Réservation sans survente, en deux couches :
@@ -134,7 +135,7 @@ public class ReservationService {
                 selection.stream().map(p -> new PlaceStatut(p.getId(), p.getStatut())).toList()));
         log.info("Réservation {} créée : {} place(s), expire à {}", reservation.getId(), selection.size(),
                 reservation.getExpiresAt());
-        return versVue(reservation, evenement.getTitre(), maintenant);
+        return ReservationMapper.versVue(reservation, evenement.getTitre(), maintenant);
     }
 
     // -------------------------------------------------------------------------
@@ -181,7 +182,7 @@ public class ReservationService {
             Reservation r = reservations.findByIdAndClientId(reservationId, clientId)
                     .orElseThrow(() -> new RessourceIntrouvableException("Réservation introuvable"));
             String titre = evenements.findById(r.getEvenementId()).map(Evenement::getTitre).orElse("");
-            return versVue(r, titre, horloge.instant());
+            return ReservationMapper.versVue(r, titre, horloge.instant());
         });
     }
 
@@ -193,16 +194,9 @@ public class ReservationService {
                     .stream().collect(Collectors.toMap(Evenement::getId, Evenement::getTitre, (a, b) -> a));
             Instant maintenant = horloge.instant();
             return liste.stream()
-                    .map(r -> versVue(r, titres.getOrDefault(r.getEvenementId(), ""), maintenant))
+                    .map(r -> ReservationMapper.versVue(r, titres.getOrDefault(r.getEvenementId(), ""), maintenant))
                     .toList();
         });
     }
 
-    private static ReservationVue versVue(Reservation r, String titre, Instant maintenant) {
-        List<LigneVue> lignes = r.getLignes().stream()
-                .map(l -> new LigneVue(l.getPlaceId(), l.getCategorieNom(), l.getRang(), l.getNumero(), l.getPrix()))
-                .toList();
-        return new ReservationVue(r.getId(), r.getEvenementId(), titre, r.statutEffectif(maintenant),
-                r.getMontantTotal(), r.getExpiresAt(), r.getCreatedAt(), maintenant, lignes);
-    }
 }

@@ -12,8 +12,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import sn.billetterie.domain.entity.Reservation;
-import sn.billetterie.domain.enums.StatutReservation;
+import sn.billetterie.entity.Reservation;
+import sn.billetterie.enums.StatutReservation;
 
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
 

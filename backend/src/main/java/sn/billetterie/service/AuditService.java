@@ -20,14 +20,15 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import sn.billetterie.domain.entity.JournalAudit;
-import sn.billetterie.domain.entity.Utilisateur;
-import sn.billetterie.domain.enums.ActionAudit;
-import sn.billetterie.domain.enums.ResultatAudit;
+import sn.billetterie.dto.AuditDtos.AuditEntryVue;
+import sn.billetterie.entity.JournalAudit;
+import sn.billetterie.entity.Utilisateur;
+import sn.billetterie.enums.ActionAudit;
+import sn.billetterie.enums.ResultatAudit;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.mapper.AuditMapper;
 import sn.billetterie.repository.JournalAuditRepository;
 import sn.billetterie.repository.UtilisateurRepository;
-import sn.billetterie.web.dto.AuditDtos.AuditEntryVue;
-import sn.billetterie.web.exception.RegleMetierException;
 
 /**
  * Journalisation immuable des actions sensibles (F20) et synchronisation du référentiel {@link Utilisateur}
@@ -210,7 +211,6 @@ public class AuditService {
 
     private AuditEntryVue versVue(JournalAudit j) {
         String brut = j.getDetailsChiffres();
-        boolean chiffreEnBase = brut != null && brut.startsWith("v1:");
         String dechiffre = null;
         if (brut != null && !brut.isBlank()) {
             try {
@@ -220,18 +220,7 @@ public class AuditService {
                 dechiffre = "[Données chiffrées non déchiffrables]";
             }
         }
-        return new AuditEntryVue(
-                j.getId(),
-                j.getAction().name(),
-                j.getActeurId(),
-                j.getActeurUsername(),
-                j.getCibleType(),
-                j.getCibleId(),
-                j.getResultat().name(),
-                j.getResume(),
-                dechiffre,
-                chiffreEnBase,
-                j.getCreatedAt());
+        return AuditMapper.versVue(j, dechiffre);
     }
 
     private String normaliserUsername(String acteurId, String acteurUsername) {

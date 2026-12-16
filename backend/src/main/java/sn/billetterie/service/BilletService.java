@@ -10,13 +10,14 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import sn.billetterie.domain.entity.Billet;
-import sn.billetterie.domain.entity.Evenement;
+import sn.billetterie.dto.BilletDtos.BilletOrganisateurVue;
+import sn.billetterie.dto.BilletDtos.BilletVue;
+import sn.billetterie.entity.Billet;
+import sn.billetterie.entity.Evenement;
+import sn.billetterie.exception.RessourceIntrouvableException;
+import sn.billetterie.mapper.BilletMapper;
 import sn.billetterie.repository.BilletRepository;
 import sn.billetterie.repository.EvenementRepository;
-import sn.billetterie.web.dto.BilletDtos.BilletOrganisateurVue;
-import sn.billetterie.web.dto.BilletDtos.BilletVue;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
 
 @Service
 public class BilletService {
@@ -54,7 +55,7 @@ public class BilletService {
     public List<BilletOrganisateurVue> billetsEvenementOrganisateur(String organisateurId, UUID evenementId) {
         verifierProprietaireEvenement(organisateurId, evenementId);
         return billets.findByEvenementIdOrderByCreatedAtDesc(evenementId).stream()
-                .map(BilletService::versVueOrganisateur)
+                .map(BilletMapper::versVueOrganisateur)
                 .toList();
     }
 
@@ -110,39 +111,8 @@ public class BilletService {
         return valeur;
     }
 
-    private static BilletOrganisateurVue versVueOrganisateur(Billet b) {
-        return new BilletOrganisateurVue(
-                b.getId(),
-                b.getJti(),
-                b.getReservationId(),
-                b.getCategorieNom(),
-                b.getRang(),
-                b.getNumero(),
-                b.getPrix(),
-                b.getStatut(),
-                b.getCreatedAt(),
-                b.getDateScan());
-    }
 
     private BilletVue versVue(Billet b, Evenement evt) {
-        return new BilletVue(
-                b.getId(),
-                b.getJti(),
-                b.getReservationId(),
-                b.getEvenementId(),
-                evt != null ? evt.getTitre() : "",
-                evt != null ? evt.getLieu() : "",
-                evt != null ? evt.getDateDebut() : null,
-                evt != null ? evt.getTypeEvenement() : null,
-                evt != null ? evt.getImageUrl() : null,
-                b.getCategorieNom(),
-                b.getRang(),
-                b.getNumero(),
-                b.getPrix(),
-                b.getStatut(),
-                b.getCreatedAt(),
-                b.getDateScan(),
-                qrJwtService.genererQrDataUrl(b.getJwtToken()),
-                b.getJwtToken());
+        return BilletMapper.versVue(b, evt, qrJwtService.genererQrDataUrl(b.getJwtToken()));
     }
 }

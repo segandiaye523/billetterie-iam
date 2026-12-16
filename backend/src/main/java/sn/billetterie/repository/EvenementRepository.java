@@ -10,8 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import sn.billetterie.domain.entity.Evenement;
-import sn.billetterie.domain.enums.StatutEvenement;
+import sn.billetterie.entity.Evenement;
+import sn.billetterie.enums.StatutEvenement;
 
 public interface EvenementRepository extends JpaRepository<Evenement, UUID> {
 

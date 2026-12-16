@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,31 +17,33 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import sn.billetterie.domain.entity.Billet;
-import sn.billetterie.domain.entity.DemandeRemboursement;
-import sn.billetterie.domain.entity.Evenement;
-import sn.billetterie.domain.entity.LigneReservation;
-import sn.billetterie.domain.entity.Paiement;
-import sn.billetterie.domain.entity.Reservation;
-import sn.billetterie.domain.enums.ActionAudit;
-import sn.billetterie.domain.enums.ResultatAudit;
-import sn.billetterie.domain.enums.StatutBillet;
-import sn.billetterie.domain.enums.StatutDemandeRemboursement;
-import sn.billetterie.domain.enums.StatutPaiement;
-import sn.billetterie.domain.enums.StatutPlace;
-import sn.billetterie.domain.enums.StatutReservation;
+import sn.billetterie.dto.EvenementDtos.PlaceStatut;
+import sn.billetterie.dto.RemboursementDtos.DecisionRemboursementRequest;
+import sn.billetterie.dto.RemboursementDtos.DemandeRemboursementRequest;
+import sn.billetterie.dto.RemboursementDtos.DemandeRemboursementVue;
+import sn.billetterie.entity.Billet;
+import sn.billetterie.entity.DemandeRemboursement;
+import sn.billetterie.entity.Evenement;
+import sn.billetterie.entity.LigneReservation;
+import sn.billetterie.entity.Paiement;
+import sn.billetterie.entity.Reservation;
+import sn.billetterie.enums.ActionAudit;
+import sn.billetterie.enums.ResultatAudit;
+import sn.billetterie.enums.StatutBillet;
+import sn.billetterie.enums.StatutDemandeRemboursement;
+import sn.billetterie.enums.StatutPaiement;
+import sn.billetterie.enums.StatutPlace;
+import sn.billetterie.enums.StatutReservation;
+import sn.billetterie.event.PlacesModifieesEvent;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.exception.RessourceIntrouvableException;
+import sn.billetterie.mapper.RemboursementMapper;
 import sn.billetterie.repository.BilletRepository;
 import sn.billetterie.repository.DemandeRemboursementRepository;
 import sn.billetterie.repository.EvenementRepository;
 import sn.billetterie.repository.PaiementRepository;
 import sn.billetterie.repository.PlaceRepository;
 import sn.billetterie.repository.ReservationRepository;
-import sn.billetterie.web.dto.EvenementDtos.PlaceStatut;
-import sn.billetterie.web.dto.RemboursementDtos.DecisionRemboursementRequest;
-import sn.billetterie.web.dto.RemboursementDtos.DemandeRemboursementRequest;
-import sn.billetterie.web.dto.RemboursementDtos.DemandeRemboursementVue;
-import sn.billetterie.web.exception.RegleMetierException;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
 
 /**
  * Gestion transactionnelle des remboursements (F11) :
@@ -55,12 +56,6 @@ public class RemboursementService {
     private static final Logger log = LoggerFactory.getLogger(RemboursementService.class);
     private static final String MSG_BILLET_DEJA_SCANNE =
             "Impossible de rembourser : un billet a déjà été scanné à l'entrée";
-
-    private static final Comparator<LigneReservation> ORDRE_LIGNES = Comparator
-            .comparing(LigneReservation::getCategorieNom)
-            .thenComparingInt(l -> l.getRang().length())
-            .thenComparing(LigneReservation::getRang)
-            .thenComparingInt(LigneReservation::getNumero);
 
     private final DemandeRemboursementRepository demandes;
     private final ReservationRepository reservations;
@@ -144,7 +139,7 @@ public class RemboursementService {
 
             log.info("Remboursement direct exécuté par l'organisateur {} sur la réservation {}",
                     utilisateurId, reservationId);
-            return versVue(demande, evenementTitre, lignes);
+            return RemboursementMapper.versVue(demande, evenementTitre, lignes);
         }
 
         // Cas 2 : Client propriétaire de la réservation -> création d'une demande EN_ATTENTE
@@ -171,7 +166,7 @@ public class RemboursementService {
 
             log.info("Demande de remboursement {} créée par le client {} pour la réservation {}",
                     demande.getId(), utilisateurId, reservationId);
-            return versVue(demande, evenementTitre, lignes);
+            return RemboursementMapper.versVue(demande, evenementTitre, lignes);
         }
 
         throw new RessourceIntrouvableException("Réservation introuvable");
@@ -231,7 +226,7 @@ public class RemboursementService {
 
         log.info("Demande de remboursement {} approuvée par l'organisateur {} (réservation {})",
                 demandeId, organisateurId, reservationId);
-        return versVue(demandeMaj, evenementTitre, lignes);
+        return RemboursementMapper.versVue(demandeMaj, evenementTitre, lignes);
     }
 
     @Transactional
@@ -264,7 +259,7 @@ public class RemboursementService {
                         + (commentaire != null ? ", commentaire=" + commentaire : ""));
 
         log.info("Demande de remboursement {} refusée par l'organisateur {}", demandeId, organisateurId);
-        return versVue(demande, evenementTitre, reservation != null ? reservation.getLignes() : List.of());
+        return RemboursementMapper.versVue(demande, evenementTitre, reservation != null ? reservation.getLignes() : List.of());
     }
 
     /**
@@ -414,33 +409,9 @@ public class RemboursementService {
                 .map(d -> {
                     Reservation r = parReservation.get(d.getReservationId());
                     List<LigneReservation> lignes = r != null ? r.getLignes() : List.of();
-                    return versVue(d, titresParEvenement.getOrDefault(d.getEvenementId(), ""), lignes);
+                    return RemboursementMapper.versVue(d, titresParEvenement.getOrDefault(d.getEvenementId(), ""), lignes);
                 })
                 .toList();
     }
 
-    private static DemandeRemboursementVue versVue(DemandeRemboursement d,
-                                                   String evenementTitre,
-                                                   List<LigneReservation> lignes) {
-        List<LigneReservation> triees = lignes == null
-                ? List.of()
-                : lignes.stream().sorted(ORDRE_LIGNES).toList();
-        String resume = triees.stream()
-                .map(l -> l.getCategorieNom() + " " + l.getRang() + l.getNumero())
-                .collect(Collectors.joining(", "));
-
-        return new DemandeRemboursementVue(
-                d.getId(),
-                d.getReservationId(),
-                d.getEvenementId(),
-                evenementTitre,
-                d.getMontant(),
-                triees.size(),
-                resume,
-                d.getMotif(),
-                d.getStatut(),
-                d.getCommentaireOrganisateur(),
-                d.getCreatedAt(),
-                d.getProcessedAt());
-    }
 }

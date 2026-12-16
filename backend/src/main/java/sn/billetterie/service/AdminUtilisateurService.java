@@ -32,14 +32,14 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-import sn.billetterie.domain.enums.ActionAudit;
-import sn.billetterie.domain.enums.ResultatAudit;
+import sn.billetterie.dto.AdminDtos.MiseAJourRolesRequest;
+import sn.billetterie.dto.AdminDtos.UtilisateurAdminVue;
+import sn.billetterie.enums.ActionAudit;
+import sn.billetterie.enums.ResultatAudit;
+import sn.billetterie.exception.KeycloakAdminException;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.exception.RessourceIntrouvableException;
 import sn.billetterie.repository.UtilisateurRepository;
-import sn.billetterie.web.dto.AdminDtos.MiseAJourRolesRequest;
-import sn.billetterie.web.dto.AdminDtos.UtilisateurAdminVue;
-import sn.billetterie.web.exception.KeycloakAdminException;
-import sn.billetterie.web.exception.RegleMetierException;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
 
 /**
  * Administration IAM centralisée via l'API Admin REST interne de Keycloak (Spring 6 {@link RestClient}) :

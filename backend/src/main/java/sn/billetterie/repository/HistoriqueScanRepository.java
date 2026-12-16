@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import sn.billetterie.domain.entity.HistoriqueScan;
+import sn.billetterie.entity.HistoriqueScan;
 
 public interface HistoriqueScanRepository extends JpaRepository<HistoriqueScan, UUID> {
 

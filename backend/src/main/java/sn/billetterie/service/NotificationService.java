@@ -17,8 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import sn.billetterie.domain.entity.Billet;
-import sn.billetterie.domain.enums.CanalLivraison;
+import sn.billetterie.entity.Billet;
+import sn.billetterie.enums.CanalLivraison;
+import sn.billetterie.event.BilletsEmisEvent;
+import sn.billetterie.utils.NumeroWhatsApp;
 
 /**
  * Envoi asynchrone des billets QR par e-mail après validation de la transaction SQL.

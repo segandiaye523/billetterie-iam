@@ -10,8 +10,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import sn.billetterie.domain.entity.Paiement;
-import sn.billetterie.domain.enums.StatutPaiement;
+import sn.billetterie.entity.Paiement;
+import sn.billetterie.enums.StatutPaiement;
 
 public interface PaiementRepository extends JpaRepository<Paiement, UUID> {
 

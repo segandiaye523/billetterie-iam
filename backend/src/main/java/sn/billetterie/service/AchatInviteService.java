@@ -12,23 +12,25 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import sn.billetterie.domain.entity.Reservation;
-import sn.billetterie.domain.enums.CanalLivraison;
+import sn.billetterie.dto.BilletDtos.BilletVue;
+import sn.billetterie.dto.InviteDtos.CommandeInviteVue;
+import sn.billetterie.dto.InviteDtos.LivraisonVue;
+import sn.billetterie.dto.InviteDtos.PaiementInviteRequest;
+import sn.billetterie.dto.InviteDtos.PaiementInviteVue;
+import sn.billetterie.dto.PaiementDtos.InitiationPaiementRequest;
+import sn.billetterie.dto.PaiementDtos.SimulationRequest;
+import sn.billetterie.dto.PaiementDtos.WebhookResultatVue;
+import sn.billetterie.dto.ReservationDtos.ReservationRequest;
+import sn.billetterie.dto.ReservationDtos.ReservationVue;
+import sn.billetterie.entity.Reservation;
+import sn.billetterie.enums.CanalLivraison;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.exception.RessourceIntrouvableException;
+import sn.billetterie.exception.TropDeRequetesException;
 import sn.billetterie.repository.ReservationRepository;
 import sn.billetterie.service.PaiementService.Livraison;
-import sn.billetterie.web.dto.BilletDtos.BilletVue;
-import sn.billetterie.web.dto.InviteDtos.CommandeInviteVue;
-import sn.billetterie.web.dto.InviteDtos.LivraisonVue;
-import sn.billetterie.web.dto.InviteDtos.PaiementInviteRequest;
-import sn.billetterie.web.dto.InviteDtos.PaiementInviteVue;
-import sn.billetterie.web.dto.PaiementDtos.InitiationPaiementRequest;
-import sn.billetterie.web.dto.PaiementDtos.SimulationRequest;
-import sn.billetterie.web.dto.PaiementDtos.WebhookResultatVue;
-import sn.billetterie.web.dto.ReservationDtos.ReservationRequest;
-import sn.billetterie.web.dto.ReservationDtos.ReservationVue;
-import sn.billetterie.web.exception.RegleMetierException;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
-import sn.billetterie.web.exception.TropDeRequetesException;
+import sn.billetterie.utils.JetonInvite;
+import sn.billetterie.utils.NumeroWhatsApp;
 
 /**
  * Achat sans compte. Le visiteur réserve, paie et reçoit ses billets sans passer par Keycloak :

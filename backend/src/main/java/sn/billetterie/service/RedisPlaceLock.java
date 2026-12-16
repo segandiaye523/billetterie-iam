@@ -16,9 +16,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import sn.billetterie.domain.enums.StatutPlace;
-import sn.billetterie.web.dto.EvenementDtos.PlaceStatut;
-import sn.billetterie.web.exception.PlaceIndisponibleException;
+import sn.billetterie.dto.EvenementDtos.PlaceStatut;
+import sn.billetterie.enums.StatutPlace;
+import sn.billetterie.event.PlacesModifieesEvent;
+import sn.billetterie.exception.PlaceIndisponibleException;
 
 /**
  * Couche 1 anti-survente : verrou distribué + indicateur rapide d'occupation Redis par place.

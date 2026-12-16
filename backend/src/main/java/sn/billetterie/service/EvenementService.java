@@ -1,6 +1,5 @@
 package sn.billetterie.service;
 
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,27 +12,26 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import sn.billetterie.domain.entity.CategoriePlace;
-import sn.billetterie.domain.entity.Evenement;
-import sn.billetterie.domain.entity.Place;
-import sn.billetterie.domain.enums.ActionAudit;
-import sn.billetterie.domain.enums.ResultatAudit;
-import sn.billetterie.domain.enums.StatutEvenement;
-import sn.billetterie.domain.enums.StatutPlace;
+import sn.billetterie.dto.EvenementDtos.CategorieCreation;
+import sn.billetterie.dto.EvenementDtos.EvenementCreation;
+import sn.billetterie.dto.EvenementDtos.EvenementDetail;
+import sn.billetterie.dto.EvenementDtos.EvenementModification;
+import sn.billetterie.dto.EvenementDtos.EvenementOrganisateurVue;
+import sn.billetterie.dto.EvenementDtos.EvenementResume;
+import sn.billetterie.dto.EvenementDtos.PlaceVue;
+import sn.billetterie.entity.CategoriePlace;
+import sn.billetterie.entity.Evenement;
+import sn.billetterie.entity.Place;
+import sn.billetterie.enums.ActionAudit;
+import sn.billetterie.enums.ResultatAudit;
+import sn.billetterie.enums.StatutEvenement;
+import sn.billetterie.enums.StatutPlace;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.exception.RessourceIntrouvableException;
+import sn.billetterie.mapper.EvenementMapper;
 import sn.billetterie.repository.ComptagePlaces;
 import sn.billetterie.repository.EvenementRepository;
 import sn.billetterie.repository.PlaceRepository;
-import sn.billetterie.web.dto.EvenementDtos.CategorieCreation;
-import sn.billetterie.web.dto.EvenementDtos.CategorieStats;
-import sn.billetterie.web.dto.EvenementDtos.CategorieVue;
-import sn.billetterie.web.dto.EvenementDtos.EvenementCreation;
-import sn.billetterie.web.dto.EvenementDtos.EvenementDetail;
-import sn.billetterie.web.dto.EvenementDtos.EvenementModification;
-import sn.billetterie.web.dto.EvenementDtos.EvenementOrganisateurVue;
-import sn.billetterie.web.dto.EvenementDtos.EvenementResume;
-import sn.billetterie.web.dto.EvenementDtos.PlaceVue;
-import sn.billetterie.web.exception.RegleMetierException;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
 
 @Service
 public class EvenementService {
@@ -66,27 +64,16 @@ public class EvenementService {
     public List<EvenementResume> catalogue() {
         List<Evenement> liste = evenements.findCatalogue(StatutEvenement.PUBLIE, horloge.instant());
         Map<UUID, Map<UUID, Map<StatutPlace, Long>>> comptages = comptages(liste.stream().map(Evenement::getId).toList());
-        return liste.stream().map(e -> {
-            Map<UUID, Map<StatutPlace, Long>> parCategorie = comptages.getOrDefault(e.getId(), Map.of());
-            long dispo = parCategorie.values().stream().mapToLong(m -> m.getOrDefault(StatutPlace.LIBRE, 0L)).sum();
-            long capacite = e.getCategories().stream().mapToLong(CategoriePlace::getCapacite).sum();
-            BigDecimal prixMin = e.getCategories().stream().map(CategoriePlace::getPrix)
-                    .min(BigDecimal::compareTo).orElse(null);
-            return new EvenementResume(e.getId(), e.getTitre(), e.getLieu(), e.getDateDebut(), e.getStatut(),
-                    e.getTypeEvenement(), e.getImageUrl(), prixMin, dispo, capacite);
-        }).toList();
+        return liste.stream()
+                .map(e -> EvenementMapper.versResume(e, comptages.getOrDefault(e.getId(), Map.of())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public EvenementDetail detail(UUID id) {
         Evenement e = visible(id);
         Map<UUID, Map<StatutPlace, Long>> parCategorie = comptages(List.of(id)).getOrDefault(id, Map.of());
-        List<CategorieVue> categories = e.getCategories().stream()
-                .map(c -> new CategorieVue(c.getId(), c.getNom(), c.getPrix(), c.getCapacite(), c.getPlacesParRang(),
-                        parCategorie.getOrDefault(c.getId(), Map.of()).getOrDefault(StatutPlace.LIBRE, 0L)))
-                .toList();
-        return new EvenementDetail(e.getId(), e.getTitre(), e.getDescription(), e.getLieu(), e.getDateDebut(),
-                e.getStatut(), e.getTypeEvenement(), e.getImageUrl(), categories);
+        return EvenementMapper.versDetail(e, parCategorie);
     }
 
     @Transactional(readOnly = true)
@@ -137,7 +124,7 @@ public class EvenementService {
     public List<EvenementOrganisateurVue> mesEvenements(String organisateurId) {
         List<Evenement> liste = evenements.findByOrganisateurIdOrderByDateDebutDesc(organisateurId);
         Map<UUID, Map<UUID, Map<StatutPlace, Long>>> comptages = comptages(liste.stream().map(Evenement::getId).toList());
-        return liste.stream().map(e -> versVueOrganisateur(e, comptages.getOrDefault(e.getId(), Map.of()))).toList();
+        return liste.stream().map(e -> EvenementMapper.versVueOrganisateur(e, comptages.getOrDefault(e.getId(), Map.of()))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -239,28 +226,7 @@ public class EvenementService {
     }
 
     private EvenementOrganisateurVue versVueOrganisateur(Evenement e) {
-        return versVueOrganisateur(e, comptages(List.of(e.getId())).getOrDefault(e.getId(), Map.of()));
+        return EvenementMapper.versVueOrganisateur(e, comptages(List.of(e.getId())).getOrDefault(e.getId(), Map.of()));
     }
 
-    private static EvenementOrganisateurVue versVueOrganisateur(Evenement e, Map<UUID, Map<StatutPlace, Long>> parCategorie) {
-        long libres = 0, bloquees = 0, vendues = 0, capacite = 0;
-        BigDecimal recette = BigDecimal.ZERO;
-        List<CategorieStats> stats = new ArrayList<>();
-        for (CategoriePlace c : e.getCategories()) {
-            Map<StatutPlace, Long> m = parCategorie.getOrDefault(c.getId(), Map.of());
-            // Catégorie fraîchement créée (places pas encore flushées) : tout est libre
-            long l = m.isEmpty() ? c.getCapacite() : m.getOrDefault(StatutPlace.LIBRE, 0L);
-            long b = m.getOrDefault(StatutPlace.BLOQUEE, 0L);
-            long v = m.getOrDefault(StatutPlace.VENDUE, 0L);
-            stats.add(new CategorieStats(c.getId(), c.getNom(), c.getPrix(), c.getCapacite(), c.getPlacesParRang(), l, b, v));
-            libres += l;
-            bloquees += b;
-            vendues += v;
-            capacite += c.getCapacite();
-            recette = recette.add(c.getPrix().multiply(BigDecimal.valueOf(v)));
-        }
-        return new EvenementOrganisateurVue(e.getId(), e.getTitre(), e.getDescription(), e.getLieu(), e.getDateDebut(),
-                e.getStatut(), e.getTypeEvenement(), e.getImageUrl(),
-                capacite, libres, bloquees, vendues, recette, stats);
-    }
 }

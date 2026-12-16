@@ -13,17 +13,18 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import sn.billetterie.domain.entity.Sponsor;
-import sn.billetterie.domain.entity.SponsorLogo;
-import sn.billetterie.domain.enums.ActionAudit;
-import sn.billetterie.domain.enums.ResultatAudit;
+import sn.billetterie.dto.SponsorDtos.SponsorAdminVue;
+import sn.billetterie.dto.SponsorDtos.SponsorPublicVue;
+import sn.billetterie.dto.SponsorDtos.SponsorRequete;
+import sn.billetterie.entity.Sponsor;
+import sn.billetterie.entity.SponsorLogo;
+import sn.billetterie.enums.ActionAudit;
+import sn.billetterie.enums.ResultatAudit;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.exception.RessourceIntrouvableException;
+import sn.billetterie.mapper.SponsorMapper;
 import sn.billetterie.repository.SponsorLogoRepository;
 import sn.billetterie.repository.SponsorRepository;
-import sn.billetterie.web.dto.SponsorDtos.SponsorAdminVue;
-import sn.billetterie.web.dto.SponsorDtos.SponsorPublicVue;
-import sn.billetterie.web.dto.SponsorDtos.SponsorRequete;
-import sn.billetterie.web.exception.RegleMetierException;
-import sn.billetterie.web.exception.RessourceIntrouvableException;
 
 /** Gestion des sponsors : vitrine publique et administration (ADMIN), avec traçabilité F20. */
 @Service
@@ -52,8 +53,7 @@ public class SponsorService {
         LocalDate aujourdhui = LocalDate.now(horloge);
         return triesPourAffichage().stream()
                 .filter(s -> s.estVisible(aujourdhui))
-                .map(s -> new SponsorPublicVue(s.getId(), s.getNom(), s.getDescription(), s.getSiteWeb(),
-                        s.getNiveau(), s.logoUrl()))
+                .map(SponsorMapper::versVuePublique)
                 .toList();
     }
 
@@ -196,8 +196,6 @@ public class SponsorService {
     }
 
     private SponsorAdminVue versVueAdmin(Sponsor s) {
-        return new SponsorAdminVue(s.getId(), s.getNom(), s.getDescription(), s.getSiteWeb(), s.getNiveau(),
-                s.getOrdre(), s.isActif(), s.getDateDebut(), s.getDateFin(), s.logoUrl(),
-                s.estVisible(LocalDate.now(horloge)), s.getCreatedAt());
+        return SponsorMapper.versVueAdmin(s, LocalDate.now(horloge));
     }
 }

@@ -174,14 +174,21 @@ billetterie-iam/
 ├── backend/                        # API Spring Boot 3.4 (Java 21)
 │   └── src/
 │       ├── main/java/sn/billetterie/
+│       │   ├── BilletterieApplication.java
 │       │   ├── config/             # SecurityConfig, KeycloakRealmRoleConverter, OpenApiConfig, TimeConfig
-│       │   ├── domain/             # entity/ (Evenement, Place, Reservation, Paiement, Billet, DemandeRemboursement, HistoriqueScan, Utilisateur, JournalAudit) + enums/
+│       │   ├── controller/         # 16 contrôleurs REST (public, client, organisateur, contrôleur, admin, invité, simulateurs)
+│       │   ├── dto/                # Records d'entrée/sortie de l'API, regroupés par domaine (EvenementDtos, ReservationDtos…)
+│       │   ├── mapper/             # Conversions entité → DTO (Evenement, Reservation, Billet, Remboursement, Sponsor, Audit)
+│       │   ├── entity/             # 15 entités JPA (Evenement, Place, Reservation, Paiement, Billet, Sponsor, Utilisateur, JournalAudit…)
+│       │   ├── enums/              # 14 énumérations (statuts, rôles d'audit, opérateurs, canaux de livraison…)
 │       │   ├── repository/         # JpaRepository + requêtes atomiques anti-rejeu / libération
+│       │   ├── service/            # Logique métier : RedisPlaceLock, ReservationService, PaiementService, QrJwtService, ControleBilletService, AesGcmCryptoService…
+│       │   ├── event/              # Événements applicatifs (BilletsEmisEvent, PlacesModifieesEvent) publiés après commit
+│       │   ├── exception/          # Exceptions métier + GlobalExceptionHandler (ProblemDetail RFC 7807)
 │       │   ├── scheduler/          # ReservationExpirationScheduler (libération auto à 10 min)
-│       │   ├── service/            # RedisPlaceLock, ReservationService, PaiementService, QrJwtService, ControleBilletService, RemboursementService, AuditService, AesGcmCryptoService, AdminUtilisateurService, SsePlaceService, NotificationService
-│       │   └── web/                # controller/, dto/, exception/ (ProblemDetail RFC 7807)
-│       ├── main/resources/db/migration/  # V1 à V5 (Flyway)
-│       └── test/java/sn/billetterie/     # 4 suites unitaires JUnit 5
+│       │   └── utils/              # Utilitaires sans état : JetonInvite (jetons 256 bits + SHA-256), NumeroWhatsApp (E.164)
+│       ├── main/resources/db/migration/  # V1 à V8 (Flyway)
+│       └── test/java/sn/billetterie/     # 6 suites unitaires JUnit 5 (24 tests)
 ├── frontend/                       # Application Angular 19 (standalone, lazy-loaded)
 │   └── src/app/
 │       ├── core/                   # auth/ (OIDC PKCE, guards, intercepteur) & api/ (client typé, modèles)

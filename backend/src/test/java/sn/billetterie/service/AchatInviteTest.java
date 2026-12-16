@@ -13,8 +13,11 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import sn.billetterie.domain.enums.CanalLivraison;
-import sn.billetterie.web.exception.RegleMetierException;
+import sn.billetterie.enums.CanalLivraison;
+import sn.billetterie.event.BilletsEmisEvent;
+import sn.billetterie.exception.RegleMetierException;
+import sn.billetterie.utils.JetonInvite;
+import sn.billetterie.utils.NumeroWhatsApp;
 
 class AchatInviteTest {
 

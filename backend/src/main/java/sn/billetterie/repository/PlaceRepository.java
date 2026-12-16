@@ -9,15 +9,15 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import sn.billetterie.domain.entity.Place;
-import sn.billetterie.domain.enums.StatutPlace;
-import sn.billetterie.web.dto.EvenementDtos.PlaceVue;
+import sn.billetterie.dto.EvenementDtos.PlaceVue;
+import sn.billetterie.entity.Place;
+import sn.billetterie.enums.StatutPlace;
 
 public interface PlaceRepository extends JpaRepository<Place, UUID> {
 
     /** Plan de salle (projection légère, sans charger les entités). */
     @Query("""
-           select new sn.billetterie.web.dto.EvenementDtos$PlaceVue(p.id, p.rang, p.numero, p.categorie.id, p.statut)
+           select new sn.billetterie.dto.EvenementDtos$PlaceVue(p.id, p.rang, p.numero, p.categorie.id, p.statut)
            from Place p where p.evenementId = :evt
            order by p.categorie.id, length(p.rang), p.rang, p.numero""")
     List<PlaceVue> findPlan(@Param("evt") UUID evenementId);

@@ -17,7 +17,8 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import sn.billetterie.web.exception.RegleMetierException;
+import sn.billetterie.event.PlacesModifieesEvent;
+import sn.billetterie.exception.RegleMetierException;
 
 /**
  * Diffusion temps réel de l'état des places (Server-Sent Events).

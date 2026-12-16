@@ -17,21 +17,21 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import sn.billetterie.domain.entity.Billet;
-import sn.billetterie.domain.entity.Evenement;
-import sn.billetterie.domain.entity.HistoriqueScan;
-import sn.billetterie.domain.enums.ActionAudit;
-import sn.billetterie.domain.enums.ModeSaisieScan;
-import sn.billetterie.domain.enums.ResultatAudit;
-import sn.billetterie.domain.enums.ResultatScan;
-import sn.billetterie.domain.enums.StatutBillet;
+import sn.billetterie.dto.BilletDtos.HistoriqueScanVue;
+import sn.billetterie.dto.BilletDtos.ValidationBilletRequest;
+import sn.billetterie.dto.BilletDtos.ValidationBilletResponse;
+import sn.billetterie.entity.Billet;
+import sn.billetterie.entity.Evenement;
+import sn.billetterie.entity.HistoriqueScan;
+import sn.billetterie.enums.ActionAudit;
+import sn.billetterie.enums.ModeSaisieScan;
+import sn.billetterie.enums.ResultatAudit;
+import sn.billetterie.enums.ResultatScan;
+import sn.billetterie.enums.StatutBillet;
 import sn.billetterie.repository.BilletRepository;
 import sn.billetterie.repository.EvenementRepository;
 import sn.billetterie.repository.HistoriqueScanRepository;
 import sn.billetterie.service.QrJwtService.VerificationJwtBillet;
-import sn.billetterie.web.dto.BilletDtos.HistoriqueScanVue;
-import sn.billetterie.web.dto.BilletDtos.ValidationBilletRequest;
-import sn.billetterie.web.dto.BilletDtos.ValidationBilletResponse;
 
 /**
  * Contrôle d'accès à l'entrée (rôle {@code CONTROLEUR}) :

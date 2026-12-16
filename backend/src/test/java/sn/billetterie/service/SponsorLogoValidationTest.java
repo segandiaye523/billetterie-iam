@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 
-import sn.billetterie.web.exception.RegleMetierException;
+import sn.billetterie.exception.RegleMetierException;
 
 class SponsorLogoValidationTest {
 

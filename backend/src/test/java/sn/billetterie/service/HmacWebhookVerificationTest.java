@@ -7,7 +7,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import sn.billetterie.web.exception.SignatureWebhookInvalideException;
+import sn.billetterie.exception.SignatureWebhookInvalideException;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;

@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import sn.billetterie.domain.entity.SponsorLogo;
+import sn.billetterie.entity.SponsorLogo;
 
 public interface SponsorLogoRepository extends JpaRepository<SponsorLogo, UUID> {
 }

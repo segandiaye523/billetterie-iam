@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import sn.billetterie.domain.entity.MessageWhatsApp;
+import sn.billetterie.entity.MessageWhatsApp;
 
 public interface MessageWhatsAppRepository extends JpaRepository<MessageWhatsApp, UUID> {
 

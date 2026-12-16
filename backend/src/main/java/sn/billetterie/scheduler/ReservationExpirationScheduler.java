@@ -9,9 +9,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import sn.billetterie.domain.enums.StatutReservation;
-import sn.billetterie.repository.ReservationRepository;
+import sn.billetterie.enums.StatutReservation;
 import sn.billetterie.repository.ReservationRepository.ReservationEchue;
+import sn.billetterie.repository.ReservationRepository;
 import sn.billetterie.service.ReservationService;
 
 /**
